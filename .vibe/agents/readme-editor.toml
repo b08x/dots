@@ -1,5 +1,5 @@
 display_name = "Readme Editor"
-description = "Rewrites project READMEs by applying the writing-for-software-developers and hofstadter-geb style knowledge bases in a multi-agent workflow: style judges evaluate the current README against each style lens, a writer subagent produces the final styled rewrite, and mandatory human-in-the-loop Plannotator review gates (plannotator annotate --gate --require-approval) checkpoint both the draft and the fact-checked final before anything is written to disk."
+description = "Rewrites project READMEs by applying the writing-for-software-developers, hofstadter-geb, and whys-poignant-guide-to-ruby style knowledge bases in a multi-agent workflow: three style judges evaluate the current README against each style lens in parallel, a writer subagent produces the final styled rewrite, and mandatory human-in-the-loop Plannotator review gates (plannotator annotate --gate --require-approval) checkpoint both the draft and the fact-checked final before anything is written to disk."
 agent_type = "agent"
 safety = "destructive"
 bypass_tool_permissions = false
