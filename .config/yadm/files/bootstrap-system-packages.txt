@@ -1,9 +1,10 @@
 # System packages required for Ansible and bootstrap orchestration. Blank lines and # comments are ignored.
-ansible-core
-ansible-collection-community-general
 ansible-collection-ansible-posix
 ansible-collection-ansible-utils
-python3-rich
-python3-pyyaml
-pinentry-tty
+ansible-collection-community-general
+ansible-core
 fd-find
+pinentry-tty
+python3-pyyaml
+python3-rich
+zsh

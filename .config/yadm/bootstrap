@@ -34,12 +34,15 @@ USER_NAME=${USER:-$(id -un)}
 SYSTEM_PACKAGES_FILE=$YADM_CONFIG_DIR/files/bootstrap-system-packages.txt
 
 DEFAULT_SYSTEM_PACKAGES=(
-  ansible-core
-  ansible-collection-community-general
   ansible-collection-ansible-posix
   ansible-collection-ansible-utils
-  python3-rich
+  ansible-collection-community-general
+  ansible-core
+  fd-find
+  pinentry-tty
   python3-pyyaml
+  python3-rich
+  zsh
 )
 
 declare -A STEP_CMD=()
