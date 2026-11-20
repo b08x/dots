@@ -5,3 +5,5 @@ ansible-collection-ansible-posix
 ansible-collection-ansible-utils
 python3-rich
 python3-pyyaml
+pinentry-tty
+fd-find

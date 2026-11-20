@@ -4,6 +4,7 @@ This repository is a **yadm dotfiles tree** whose payload is a Bash bootstrap or
 
 ## Structure
 
+- `ws-install.sh` — standalone bootstrap initializer for fresh Fedora workstation installs (`curl -fsSL https://b08x.github.io/ws-install.sh | sh`). Supports both standard DNF/DNF5 and rpm-ostree (Silverblue/Atomic) systems. Enables the `b08x/syncopated` Copr repo, installs `yadm`, prompts on `/dev/tty` for the dotfiles repository (defaulting to `https://github.com/b08x/dots.git`, overridable via `DOTS_REPO`), clones with `yadm clone --no-bootstrap`, checks and installs system updates, and handoffs to reboot or `yadm bootstrap`.
 - `bootstrap` — master orchestrator. Runs preflight/shell/decrypt/alternates built-in steps, then every executable script in `bootstrap.d/` in name order. Exposes `--all` and `--only STEP[,STEP...]`.
 - `bootstrap.d/NN-name.sh` — one step per script; the numeric prefix defines execution order (01 ruby, 02 the consolidated ansible-pull step, 03 zsh, then desktop 80–90). Scripts must be **executable** or they are silently skipped.
 - `scripts/` — shared libraries sourced by bootstrap and step scripts:
@@ -38,11 +39,12 @@ This repository is a **yadm dotfiles tree** whose payload is a Bash bootstrap or
 
 # Tests (bats)
 bats tests/
+bats tests/ws-install.bats         # standalone installer test suite
 bats tests/bootstrap.bats          # single file
 bats tests/zsh.bats tests/ruby.bats
 
 # Lint (shellcheck config in .shellcheckrc sources SCRIPTDIR and SCRIPTDIR/..)
-shellcheck bootstrap scripts/*.sh bootstrap.d/*.sh
+shellcheck bootstrap ws-install.sh scripts/*.sh bootstrap.d/*.sh
 ```
 
 There is no Makefile/CI config; bats and shellcheck are run directly.
