@@ -143,13 +143,15 @@ run_in_terminal() {
   return "$pull_rc"
 }
 
-# run_ansible_tags STEP_NAME TAGS_CSV [NEEDS_SUDO] [EXTRA_VARS]
-# Runs ansible-pull with the specified tags against local.yml.
-run_ansible_tags() {
-  local step_name=$1
-  local tags_csv=$2
-  local needs_sudo=${3:-0}
-  local extra_vars=${4:-}
+# run_ansible_playbook STEP_NAME [NEEDS_SUDO] [EXTRA_VARS] [TAGS_CSV]
+# Runs ansible-pull against local.yml (or SYNCOPATED_ANSIBLE_PULL_PLAYBOOK).
+# When TAGS_CSV is omitted or empty, runs the full playbook (no --tags).
+# When TAGS_CSV is provided, passes --tags TAGS_CSV.
+run_ansible_playbook() {
+  local step_name=${1:-ansible-pull}
+  local needs_sudo=${2:-0}
+  local extra_vars=${3:-}
+  local tags_csv=${4:-}
 
   if ! command -v ansible-pull >/dev/null 2>&1; then
     warn "ansible-pull is not installed; $step_name playbook skipped"
@@ -160,11 +162,6 @@ run_ansible_tags() {
   if [[ -z $repo_url ]]; then
     info "$step_name: no playbook URL configured; skipping"
     return "${RC_SKIPPED:-2}"
-  fi
-
-  if [[ -z $tags_csv ]]; then
-    info "$step_name: no tags selected; skipping execution"
-    return "${RC_OK:-0}"
   fi
 
   local playbook=${SYNCOPATED_ANSIBLE_PULL_PLAYBOOK:-${PLAYBOOK}}
@@ -214,7 +211,10 @@ run_ansible_tags() {
   if [[ -n $extra_vars ]]; then
     pull_args+=(--extra-vars "$extra_vars")
   fi
-  pull_args+=(--tags "$tags_csv" "$playbook")
+  if [[ -n $tags_csv ]]; then
+    pull_args+=(--tags "$tags_csv")
+  fi
+  pull_args+=("$playbook")
 
   local term=""
   if [[ -n ${WAYLAND_DISPLAY:-} || -n ${DISPLAY:-} ]] && [[ ${SYNCOPATED_ANSIBLE_TERMINAL:-1} != "0" && ${SYNCOPATED_ANSIBLE_TERMINAL:-} != "inline" ]]; then
@@ -222,12 +222,19 @@ run_ansible_tags() {
   fi
 
   local pull_rc=0
+  local log_msg
+  if [[ -n $tags_csv ]]; then
+    log_msg="Applying $playbook (tags: $tags_csv)"
+  else
+    log_msg="Applying $playbook"
+  fi
+
   if [[ -n $term ]]; then
-    info "Applying $playbook (tags: $tags_csv) in terminal ($term)"
+    info "$log_msg in terminal ($term)"
     run_in_terminal "$term" "$step_name" "${pull_args[@]}"
     pull_rc=$?
   else
-    info "Applying $playbook (tags: $tags_csv) from $repo_url"
+    info "$log_msg from $repo_url"
     local session_log="${SYNCOPATED_ANSIBLE_SESSION_LOG:-${log_dir}/ansible-${step_name}-session.log}"
     if have_systemd_cat; then
       ansible-pull "${pull_args[@]}" 2>&1 | tee -a "$session_log" >(systemd_cat_log info)
@@ -245,4 +252,25 @@ run_ansible_tags() {
 
   ok "Playbook applied successfully for $step_name"
   return "${RC_OK:-0}"
+}
+
+# run_ansible_pull: alias to run_ansible_playbook
+run_ansible_pull() {
+  run_ansible_playbook "$@"
+}
+
+# run_ansible_tags STEP_NAME TAGS_CSV [NEEDS_SUDO] [EXTRA_VARS]
+# Runs ansible-pull with the specified tags against local.yml.
+run_ansible_tags() {
+  local step_name=$1
+  local tags_csv=$2
+  local needs_sudo=${3:-0}
+  local extra_vars=${4:-}
+
+  if [[ -z $tags_csv ]]; then
+    info "$step_name: no tags selected; skipping execution"
+    return "${RC_OK:-0}"
+  fi
+
+  run_ansible_playbook "$step_name" "$needs_sudo" "$extra_vars" "$tags_csv"
 }

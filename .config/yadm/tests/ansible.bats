@@ -186,33 +186,49 @@ run_pull() { run bash "$T/yadm/bootstrap.d/02-ansible-pull.sh" </dev/null; }
   grep -q -- "--extra-vars custom_var=1 --tags common local.yml" "$T/calls"
 }
 
+@test "ansible-runner run_ansible_playbook executes full playbook without tags by default" {
+  run bash -c 'source "$1"; run_ansible_playbook "test" 0' _ "$T/yadm/scripts/ansible-runner.sh"
+  [ "$status" -eq 0 ]
+  local expected_host
+  expected_host=${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}
+  grep -q "ansible-pull --url https://gitlab.com/syncopatedX/workstation.git --directory .* --inventory ${expected_host}, --checkout development local.yml" "$T/calls"
+  ! grep -q -- "--tags" "$T/calls"
+}
+
+@test "ansible-runner run_ansible_playbook includes tags when specified" {
+  run bash -c 'source "$1"; run_ansible_playbook "test" 0 "" "common,tools"' _ "$T/yadm/scripts/ansible-runner.sh"
+  [ "$status" -eq 0 ]
+  grep -q -- "--tags common,tools local.yml" "$T/calls"
+}
+
 # --- 02-ansible-pull consolidated step tests ---
 
-@test "ansible-pull runs the full workstation convergence as a single -K pull" {
+@test "ansible-pull runs the full workstation convergence as a single -K pull without tags" {
   export SYNCOPATED_GPU_DETECTED=1 SYNCOPATED_KVM_DETECTED=1 SYNCOPATED_DESKTOP=gnome
   run_pull
   [ "$status" -eq 0 ]
   grep -q -- "--ask-become-pass --url" "$T/calls"
   grep -q -- "--extra-vars desktop_ui_environment=gnome" "$T/calls"
-  grep -q -- "--tags repos,common,tuning,networking,gpu,containerd,libvirt,desktop_ui,desktop,tools,user local.yml" "$T/calls"
+  grep -q "local.yml" "$T/calls"
+  ! grep -q -- "--tags" "$T/calls"
   [[ $(grep -c '^ansible-pull ' "$T/calls") -eq 1 ]]
 }
 
-@test "ansible-pull deselects gpu and libvirt when hardware is absent" {
+@test "ansible-pull runs full playbook without tag selection regardless of hardware flags" {
   export SYNCOPATED_GPU_DETECTED=0 SYNCOPATED_KVM_DETECTED=0 SYNCOPATED_DESKTOP=gnome
   run_pull
   [ "$status" -eq 0 ]
-  grep -q -- "--tags repos,common,tuning,networking,containerd,desktop_ui,desktop,tools,user local.yml" "$T/calls"
-  ! grep -q ",gpu" "$T/calls"
-  ! grep -q ",libvirt" "$T/calls"
+  grep -q "local.yml" "$T/calls"
+  ! grep -q -- "--tags" "$T/calls"
 }
 
-@test "ansible-pull omits desktop tags and extra vars on a headless host" {
+@test "ansible-pull omits extra vars on a headless host" {
   export SYNCOPATED_GPU_DETECTED=1 SYNCOPATED_KVM_DETECTED=1 SYNCOPATED_DESKTOP=shell
   run_pull
   [ "$status" -eq 0 ]
-  grep -q -- "--tags repos,common,tuning,networking,gpu,containerd,libvirt,tools,user local.yml" "$T/calls"
+  grep -q "local.yml" "$T/calls"
   ! grep -q -- "--extra-vars" "$T/calls"
+  ! grep -q -- "--tags" "$T/calls"
   [[ $output == *"headless"* ]]
 }
 
@@ -229,15 +245,17 @@ run_pull() { run bash "$T/yadm/bootstrap.d/02-ansible-pull.sh" </dev/null; }
   run_pull
   [ "$status" -eq 0 ]
   grep -q -- "--extra-vars desktop_ui_environment=cosmic" "$T/calls"
-  grep -q -- "--tags repos,common,tuning,networking,gpu,containerd,libvirt,desktop_ui,desktop,tools,user local.yml" "$T/calls"
+  grep -q "local.yml" "$T/calls"
+  ! grep -q -- "--tags" "$T/calls"
 }
 
-@test "ansible-pull prompts for desktop environment and tags when interactive" {
+@test "ansible-pull prompts for desktop environment but not tags when interactive" {
   export SYNCOPATED_FORCE_INTERACTIVE=1 SYNCOPATED_GPU_DETECTED=1 SYNCOPATED_KVM_DETECTED=1 SYNCOPATED_DESKTOP=gnome
   run_pull
   [ "$status" -eq 0 ]
   grep -q "gum choose --header Select desktop environment to configure --selected gnome -- cosmic gnome sway none" "$T/calls"
-  grep -q "gum choose --no-limit --ordered --header Select Ansible tags to apply --selected repos,common,tuning,networking,gpu,containerd,libvirt,desktop_ui,desktop,tools,user -- repos common tuning networking gpu containerd libvirt desktop_ui desktop tools user" "$T/calls"
+  ! grep -q "Select Ansible tags" "$T/calls"
+  ! grep -q -- "--tags" "$T/calls"
   grep -q -- "--ask-become-pass --url" "$T/calls"
 }
 
@@ -247,7 +265,8 @@ run_pull() { run bash "$T/yadm/bootstrap.d/02-ansible-pull.sh" </dev/null; }
   run_pull
   [ "$status" -eq 0 ]
   ! grep -q -- "--ask-become-pass" "$T/calls"
-  grep -q -- "--tags" "$T/calls"
+  ! grep -q -- "--tags" "$T/calls"
+  grep -q "local.yml" "$T/calls"
 }
 
 @test "ansible-pull fails when the pull exits non-zero" {
