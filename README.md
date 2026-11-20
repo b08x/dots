@@ -1,8 +1,8 @@
 <div align="left">
 
-# dotfiles
+# dots
 
-**Personal configurations for Linux-based workstations — managed with yadm, Jinja2 multi-host templating, and a Charm Gum TUI.**
+Not just for licking anymore.
 
 [![yadm](https://img.shields.io/badge/managed%20by-yadm-2f2f2f?logo=git&logoColor=white)][yadm-overview]
 [![shell](https://img.shields.io/badge/shell-Bash%20%2F%20Zsh-4EAA25?logo=gnu-bash&logoColor=white)](https://www.zsh.org)
