@@ -1,0 +1,7 @@
+# Sway main configuration managed by Ansible (roles/sway)
+# Layered configuration includes honoring Fedora's layered-include architecture
+
+include /etc/sway/config.d/*.conf
+include ~/.config/sway/config.d/*.conf
+
+

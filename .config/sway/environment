@@ -1,0 +1,10 @@
+# Sway session environment managed by Ansible
+# Configured by roles/sway
+
+XDG_CURRENT_DESKTOP="sway"
+XDG_SESSION_TYPE="wayland"
+XDG_SESSION_DESKTOP="sway"
+MOZ_ENABLE_WAYLAND="1"
+QT_QPA_PLATFORM="wayland;xcb"
+SDL_VIDEODRIVER="wayland"
+_JAVA_AWT_WM_NONREPARENTING="1"
