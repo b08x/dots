@@ -1,0 +1,84 @@
+(defwindow bottom-bar
+  :monitor 0
+  :geometry (geometry :x "0%"
+                      :y "0%"
+                      :width "100%"
+                      :height "36px"
+                      :anchor "bottom center")
+  :stacking "bottom"
+  :exclusive true
+  (bottom-bar-widget))
+
+(defwidget status-pill-content [icon text]
+  (box :orientation "horizontal"
+       :space-evenly false
+    (label :class "status-icon" :text icon)
+    (label :class "status-text" :text text)))
+
+(defwidget bottom-bar-widget []
+  (centerbox :orientation "horizontal"
+             :class "bottom-bar"
+    (box :class "bar-left"
+         :orientation "horizontal"
+         :space-evenly false
+         :halign "start"
+         :spacing 10
+      (button :class "menu-button"
+              :onclick "rofi -show drun &"
+              "󰣇")
+      (workspaces))
+
+    (box :class "bar-center"
+         :orientation "horizontal"
+         :space-evenly false
+         :halign "center"
+      (button :class "clock-btn"
+              :onclick "~/.config/eww/scripts/manage toggle calendar-popup &"
+        (label :class "clock-text" :text "${time_info}  •  ${date_info}")))
+
+    (box :class "bar-right"
+         :orientation "horizontal"
+         :space-evenly false
+         :halign "end"
+         :spacing 8
+      (systray :class "systray"
+               :orientation "h"
+               :spacing 6
+               :icon-size 16
+               :prepend-new true)
+      (box :class "status-pill battery-pill"
+           :visible {battery_info.present}
+           :orientation "horizontal"
+           :space-evenly false
+           :tooltip "${battery_info.tooltip}"
+        (label :class "status-icon"
+               :text "${battery_info.status == 'Charging' ? '󰂄' : battery_info.capacity >= 90 ? '󰁹' : battery_info.capacity >= 70 ? '󰂀' : battery_info.capacity >= 50 ? '󰁾' : battery_info.capacity >= 30 ? '󰁼' : battery_info.capacity >= 15 ? '󰁺' : '󰂃'}")
+        (label :class "status-text" :text "${battery_info.capacity}%"))
+      (button :class "status-pill net-pill"
+              :onclick "nm-connection-editor &"
+              :tooltip "${net_info.name} (${net_info.status})"
+        (label :class "status-icon"
+               :text "${net_info.kind == 'ethernet' ? '󰈀' : net_info.kind == 'wifi' ? '󰖩' : '󰤭'}"))
+      (eventbox :onscroll "~/.config/eww/scripts/audio-control volume sink {} &"
+        (button :class "status-pill audio-pill ${audio_info.sink.muted ? 'muted' : ''}"
+                :onclick "~/.config/eww/scripts/manage toggle audio-popup &"
+                :onrightclick "~/.config/eww/scripts/audio-control mute sink &"
+                :tooltip "Output: ${audio_info.sink.description} (${audio_info.sink.volume})"
+          (status-pill-content
+            :icon "${audio_info.sink.muted ? '󰝟' : '󰕾'}"
+            :text "${audio_info.sink.volume}")))
+      (eventbox :onscroll "~/.config/eww/scripts/audio-control volume source {} &"
+        (button :class "status-pill mic-pill ${audio_info.source.muted ? 'muted' : ''}"
+                :onclick "~/.config/eww/scripts/manage toggle audio-popup &"
+                :onrightclick "~/.config/eww/scripts/audio-control mute source &"
+                :tooltip "Input: ${audio_info.source.description} (${audio_info.source.volume})"
+          (status-pill-content
+            :icon "${audio_info.source.muted ? '󰍭' : '󰍬'}"
+            :text "${audio_info.source.volume}")))
+      (button :class "toggle-btn idle-btn ${idle_info.active ? 'idle-active' : 'idle-inhibited'}"
+              :onclick "~/.config/eww/scripts/idle-toggle &"
+              :tooltip "${idle_info.active ? 'Idle lock active (click to inhibit)' : 'Idle lock inhibited (click to enable)'}"
+              "${idle_info.active ? '󰌾' : '󰅶'}")
+      (button :class "toggle-btn sidebar-btn"
+              :onclick "~/.config/eww/scripts/manage toggle sidebar &"
+              "󰒓"))))

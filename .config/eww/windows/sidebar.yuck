@@ -1,0 +1,45 @@
+(defwindow sidebar
+  :monitor 0 :namespace "eww-sidebar" :stacking "overlay"
+  :exclusive false :focusable "ondemand"
+  :geometry (geometry :x "16px" :y "16px" :width "376px" :height "1px" :anchor "top right")
+  (sidebar-widget))
+
+(defwidget sidebar-tile [icon title detail action tip enabled]
+  (button :class "sidebar-tile" :onclick action :tooltip tip :active enabled
+    (box :space-evenly false :spacing 8
+      (label :class "tile-icon" :text icon)
+      (box :orientation "vertical" :space-evenly false :valign "center"
+        (label :class "tile-title" :halign "start" :text title)
+        (label :class "tile-detail" :halign "start" :limit-width 16 :text detail)))))
+
+(defwidget sidebar-level [icon title value action]
+  (box :space-evenly false :spacing 10
+    (label :class "level-icon" :text icon :tooltip title)
+    (scale :hexpand true :min 0 :max 100 :value value :onchange action :tooltip title)))
+
+(defwidget sidebar-widget []
+  (box :class "sidebar-pane" :orientation "vertical" :space-evenly false :spacing 8
+    (box :class "sidebar-header" :space-evenly false :spacing 4
+      (label :class "header-title" :text "System controls" :hexpand true :halign "start")
+      (button :tooltip "Power and session actions" :onclick "~/.config/eww/scripts/manage show powermenu" "󰐥")
+      (button :tooltip "Close sidebar" :onclick "~/.config/eww/scripts/manage hide sidebar" "󰅖"))
+    (box :spacing 6
+      (sidebar-tile :icon "󰈀" :title "Network" :detail {net_info.name} :tip {net_info.name}
+        :enabled true :action "nm-connection-editor &")
+      (sidebar-tile :icon "󰂯" :title "Bluetooth" :detail {bt_info.status} :tip {bt_info.tooltip}
+        :enabled {bt_info.available} :action "blueman-manager &"))
+    (box :spacing 6
+      (sidebar-tile :icon "󰄀" :title "Screenshot" :detail "Select region" :tip "Save a region to ~/Images/Screenshots"
+        :enabled {capture_info.photo} :action "~/.config/eww/scripts/screen-capture photo")
+      (sidebar-tile :icon {capture_info.recording ? "■" : "●"} :title "Recorder"
+        :detail {capture_info.recording ? "Stop recording" : "Choose source"}
+        :tip "Choose a screen, window or region and optional audio. Save to ~/Videos/Screencasts" :enabled {capture_info.video}
+        :action "~/.config/eww/scripts/screen-capture video"))
+    (box :orientation "vertical" :spacing 7 :visible {audio_info.available}
+      (sidebar-level :icon "󰕾" :title "Speaker volume" :value {audio_info.sink.percent}
+        :action "~/.config/eww/scripts/audio-control volume sink {}")
+      (sidebar-level :icon "󰍬" :title "Microphone level" :value {audio_info.source.percent}
+        :action "~/.config/eww/scripts/audio-control volume source {}"))
+    (box :visible {brightness_info.available}
+      (sidebar-level :icon "󰃠" :title "Brightness" :value {brightness_info.percent}
+        :action "~/.config/eww/scripts/brightness-set {}"))))

@@ -1,0 +1,20 @@
+(defwidget ws_btn [num]
+  (button :class "ws-button ${ws_status?.[num] ?: ''}"
+          :onclick "swaymsg workspace ${num}"
+          "${num}"))
+
+(defwidget workspaces []
+  (box :class "workspaces-widget"
+       :orientation "horizontal"
+       :space-evenly false
+       :spacing 4
+    (ws_btn :num "1")
+    (ws_btn :num "2")
+    (ws_btn :num "3")
+    (ws_btn :num "4")
+    (ws_btn :num "5")
+    (ws_btn :num "6")
+    (ws_btn :num "7")
+    (ws_btn :num "8")
+    (ws_btn :num "9")
+    (ws_btn :num "10")))
