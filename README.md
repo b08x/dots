@@ -11,11 +11,10 @@
 
 ## 📦 What's in this repo?
 
-Oh, you know... just **524 files** 🎉 that document my personal dotfiles setup across multiple machines. This is mostly for my own reference—consider it a time capsule of my configuration chaos rather than a turnkey solution.
+Oh, you know... just **524 files** 🎉 that document my personal dotfiles setup across multiple machines. This is mostly for my own reference—just consider it a reference more than anything.
 
 ### 🏠 The Control Plane (28 files)
-*Because someone has to do the actual work:*
-- `bootstrap` - The über-orchestrator that runs everything (and occasionally itself)
+- `bootstrap` - The orchestrator that sets everything up (and occasionally updates itself)
 - `ws-install.sh` - The "front door" installer that downloads itself before installing yadm
 - 6 scripts in `bootstrap.d/` that run in exact order (yes, the numbering is intentional)
 - 5 manifests that declare what packages/gems/flatpaks should exist
