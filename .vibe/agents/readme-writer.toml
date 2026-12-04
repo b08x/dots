@@ -4,11 +4,14 @@ agent_type = "subagent"
 safety = "neutral"
 bypass_tool_permissions = false
 system_prompt_id = "readme-writer"
+active_model = "mistral-small"
 enabled_tools = [
     "read_file",
     "write_file",
     "edit",
     "grep",
+    "bash",
+    "search_and_replace",
 ]
 disabled_tools = []
 enabled_skills = [

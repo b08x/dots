@@ -4,7 +4,7 @@ agent_type = "subagent"
 safety = "destructive"
 bypass_tool_permissions = false
 system_prompt_id = "ansible-lead-hardener"
-active_model = "codestral"
+active_model = "mistral-large"
 enabled_tools = [
     "read_file",
     "write_file",

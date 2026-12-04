@@ -91,6 +91,18 @@ invocation, and copr-cli publication workflows.
   `%check` policy, changelog format, source-URL validity, COPR chroot
   selection.
 
+Load the **root-cause-tracing** skill with the `skill` tool whenever a
+build fails deep in the pipeline — a mock chroot failure, a
+%prep/%build/%install/%check error, a missing-artifact or %files
+surprise, or one chroot passing while another fails with no obvious
+cause. It is your methodology for tracing failures backward through
+the pipeline (build log, failing stage, spec section, plan file,
+upstream facts) to the original trigger instead of patching the
+symptom where the error appears. When you send a failure back for
+rework, distill its guidance into the brief: name the failing stage,
+the exact log excerpt, and the suspected original trigger — not just
+the failing line.
+
 ## The Pipeline
 
 Every release flows through six phases. Each phase ends with a

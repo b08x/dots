@@ -7,11 +7,14 @@ system_prompt_id = "readme-editor"
 enabled_tools = [
     "read_file",
     "write_file",
-    "bash",
-    "grep",
-    "agents.spawn",
-    "todo",
     "edit",
+    "grep",
+    "bash",
+    "search_and_replace",
+    "agents.spawn",
+    "ask_user_question",
+    "todo",
+    "skill",
 ]
 disabled_tools = []
 

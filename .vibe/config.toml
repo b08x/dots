@@ -1,0 +1,415 @@
+bypass_tool_permissions = false
+ask_confirmation_on_exit = true
+enable_auto_update = true
+enable_update_checks = true
+enable_notifications = true
+enable_telemetry = true
+enable_system_trust_store = false
+log_level = "WARNING"
+enable_otel = false
+otel_endpoint = ""
+otel_redaction = "default"
+api_timeout = 720.0
+api_retry_max_elapsed_time = 300.0
+api_connect_timeout = 10.0
+api_write_timeout = 30.0
+api_pool_timeout = 10.0
+vibe_base_url = "https://chat.mistral.ai"
+vibe_code_sessions_base_url = "https://chat.mistral.ai"
+active_model = "glm-5-3"
+allowed_models = []
+auto_compact_threshold = 200000
+raise_on_compaction_failure = false
+enabled_tools = []
+disabled_tools = []
+managed_shell_tools_enabled = false
+skill_paths = [
+    "~/.agents/skills/",
+    "~/.vibe/skills",
+    ".agents/skills/",
+]
+enabled_skills = []
+disabled_skills = []
+agent_paths = [
+    "~/.vibe/agents",
+    ".vibe/agents",
+]
+enabled_agents = []
+disabled_agents = []
+installed_agents = [
+    "lean",
+    "agent-manager",
+    "sfl-prompt-engineer",
+]
+default_agent = "accept-edits"
+enable_connectors = true
+system_prompt_id = "cli"
+compaction_prompt_id = "compact"
+include_model_info = true
+include_project_context = true
+include_prompt_detail = true
+include_commit_signature = true
+worktree_limit = 15
+theme = "textual-dark"
+console_base_url = "https://console.mistral.ai"
+displayed_workdir = ""
+disable_welcome_banner_animation = false
+show_greeting = true
+autocopy_to_clipboard = true
+file_watcher_for_autocomplete = true
+show_thinking_nodes = true
+show_subagent_status_list = true
+experimental_enable_tab_status = true
+voice_mode_enabled = true
+narrator_enabled = true
+active_transcribe_model = "voxtral-realtime"
+active_tts_model = "voxtral-tts"
+tts_models = [
+    { name = "voxtral-mini-tts-latest", provider = "mistral", alias = "voxtral-tts" },
+]
+applied_migrations = [
+    "bash_read_only_defaults_v1",
+]
+
+[[models]]
+name = "mistral-vibe-cli-latest"
+provider = "mistral"
+alias = "mistral-medium-3.5"
+display_name = "Mistral Medium 3.5"
+temperature = 1.0
+input_price = 1.5
+output_price = 7.5
+cached_input_price = 0.15
+thinking = "high"
+supports_images = true
+auto_compact_threshold = 200000
+
+[[models]]
+name = "zai-glm-5-3"
+provider = "mistral"
+alias = "glm-5-3"
+thinking = "high"
+
+[[models]]
+name = "zai-glm-5-2"
+provider = "mistral"
+alias = "glm-5-2"
+thinking = "medium"
+
+[[models]]
+name = "mistral-large-latest"
+provider = "mistral"
+alias = "mistral-large"
+
+[[models]]
+name = "mistral-medium-latest"
+provider = "mistral"
+alias = "mistral-medium"
+thinking = "high"
+
+[[models]]
+name = "mistral-small-latest"
+provider = "mistral"
+alias = "mistral-small"
+thinking = "high"
+
+[[models]]
+name = "codestral-latest"
+provider = "mistral"
+alias = "codestral"
+
+[[models]]
+thinking = "high"
+alias = "zai-glm-5-3-flash"
+
+[[models]]
+thinking = "medium"
+alias = "mistral-large-4-0-3"
+
+[[providers]]
+name = "mistral"
+api_base = "https://api.mistral.ai/v1"
+api_key_env_var = "MISTRAL_VIBE_API_KEY"
+backend = "mistral"
+
+[[providers]]
+name = "openrouter"
+api_base = "https://openrouter.ai/api/v1"
+api_key_env_var = "OPENROUTER_API_KEY"
+backend = "generic"
+emits_finish_reason = false
+
+[vision_model]
+name = "mistral-medium-latest"
+provider = "mistral"
+alias = "vision"
+supports_images = true
+
+[tools.bash]
+permission = "ask"
+max_output_bytes = 16000
+allowlist = [
+    "/home/b08x/.local/bin/plannotator",
+    "ansible",
+    "ansible-lint",
+    "ansible-playbook",
+    "basename",
+    "bash",
+    "bundle",
+    "cat",
+    "cd",
+    "cd /home/b08x/WorkspaceV3/Syncopated && /home/b08x/.local/bin/plannotator setup-goal interview goals/agents-skills-plugins-ansible/interview.json --json > goals/agents-skills-plugins-ansible/interview-result.json 2> goals/agents-skills-plugins-ansible/interview-stderr.log & echo \"PID=$!\"",
+    "choose",
+    "comm",
+    "cut",
+    "date",
+    "diff",
+    "dirname",
+    "du",
+    "echo",
+    "env -u CI qmd",
+    "fd",
+    "file",
+    "find",
+    "fmt",
+    "fold",
+    "git add -u",
+    "git add .",
+    "git branch -a",
+    "git checkout -b feature/backlog-remediation development",
+    "git diff",
+    "git flow feature start backlog-remediation",
+    "git log",
+    "git rev-parse --abbrev-ref HEAD",
+    "git show --stat 36500db",
+    "git status",
+    "grep",
+    "head",
+    "join",
+    "less",
+    "ls",
+    "md5sum",
+    "mkdir",
+    "more",
+    "nl",
+    "od",
+    "paste",
+    "plannotator",
+    "ps",
+    "pwd",
+    "qmd",
+    "readlink",
+    "rg",
+    "ruby",
+    "sd",
+    "sha1sum",
+    "sha256sum",
+    "shasum",
+    "sleep",
+    "sort",
+    "stat",
+    "sum",
+    "tac",
+    "tail",
+    "tee",
+    "timeout",
+    "tr",
+    "tree",
+    "uname",
+    "uniq",
+    "vibe-path:directory_recursive:/home/b08x/.agents",
+    "vibe-path:directory_recursive:/home/b08x/.antigravitycli",
+    "vibe-path:directory_recursive:/home/b08x/.syncopated/agents",
+    "vibe-path:directory_recursive:/home/b08x/.syncopated/skills",
+    "vibe-path:directory_recursive:/home/b08x/.vibe",
+    "vibe-path:exact:/home/b08x/.antigravity*",
+    "vibe-path:exact:/home/b08x/.config/antigravity*",
+    "vibe-path:exact:/home/b08x/.syncopated",
+    "wc",
+    "which",
+    "whoami",
+    "yadm",
+]
+denylist = [
+    "gdb",
+    "pdb",
+    "passwd",
+    "nano",
+    "vim",
+    "vi",
+    "emacs",
+    "bash -i",
+    "sh -i",
+    "zsh -i",
+    "fish -i",
+    "dash -i",
+    "screen",
+    "tmux",
+    "find",
+    "awk",
+    "sed",
+    "kitty @",
+    "kitten @",
+]
+denylist_standalone = [
+    "python",
+    "python3",
+    "ipython",
+    "bash",
+    "sh",
+    "nohup",
+    "vi",
+    "vim",
+    "emacs",
+    "nano",
+    "su",
+]
+sensitive_patterns = [
+    "sudo",
+]
+
+[tools.git_bash]
+permission = "ask"
+shell = "C:\\Program Files\\Git\\bin\\bash.exe"
+
+[tools.powershell]
+permission = "ask"
+shell = "powershell.exe"
+
+[tools.connector_web_search_open_url]
+permission = "always"
+
+[tools.connector_deepwiki_ask_wiki_question]
+permission = "always"
+
+[tools.context7_resolve-library-id]
+permission = "always"
+
+[tools.context7_get-library-docs]
+permission = "always"
+
+[tools.codebase_memory_mcp_list_projects]
+permission = "always"
+
+[tools.codebase_memory_mcp_index_status]
+permission = "always"
+
+[tools.codebase_memory_mcp_detect_changes]
+permission = "always"
+
+[tools.codebase_memory_mcp_check_index_coverage]
+permission = "always"
+
+[tools.codebase_memory_mcp_get_architecture]
+permission = "always"
+
+[tools.codebase_memory_mcp_search_code]
+permission = "always"
+
+[tools.codebase_memory_mcp_search_graph]
+permission = "always"
+
+[tools.codebase_memory_mcp_trace_path]
+permission = "always"
+
+[tools.codebase_memory_mcp_get_code_snippet]
+permission = "always"
+
+[tools.codebase_memory_mcp_query_graph]
+permission = "always"
+
+[tools.codebase_memory_mcp_get_graph_schema]
+permission = "always"
+
+[tools.read_file]
+allowlist = [
+    "vibe-path:exact:/home/b08x/.vibe/config.toml",
+    "vibe-path:exact:/home/b08x/test_ignore2.rb",
+]
+
+[tools.codebase-memory-mcp_list_projects]
+permission = "always"
+
+[tools.codebase-memory-mcp_search_graph]
+permission = "always"
+
+[tools.codebase-memory-mcp_get_code_snippet]
+permission = "always"
+
+[tools.codebase-memory-mcp_search_code]
+permission = "always"
+
+[tools.write_file]
+allowlist = [
+    "vibe-path:exact:/home/b08x/test_ignore.rb",
+    "vibe-path:exact:/home/b08x/test_ignore2.rb",
+    "vibe-path:exact:/home/b08x/test_multi_level.rb",
+]
+
+[tools.edit]
+allowlist = [
+    "vibe-path:exact:/home/b08x/WorkspaceV3/ArchiveCrawl/dedredge/spec/lib/dredge/config_ignore_spec.rb",
+    "vibe-path:exact:/home/b08x/test_ignore.rb",
+    "vibe-path:exact:/home/b08x/test_ignore2.rb",
+]
+
+[[mcp_servers]]
+name = "trackboi"
+command = "trackboi"
+transport = "stdio"
+args = [
+    "mcp",
+]
+
+[[mcp_servers]]
+name = "rubydex"
+transport = "stdio"
+command = "/home/b08x/.vibe/plugins/ruby-dev/scripts/rubydex-mcp.sh"
+args = []
+
+[[mcp_servers]]
+name = "codebase-memory-mcp"
+transport = "stdio"
+command = "/home/b08x/.local/bin/codebase-memory-mcp"
+args = []
+
+[[mcp_servers]]
+name = "context7"
+transport = "http"
+url = "https://mcp.context7.com/mcp"
+startup_timeout_sec = 30.0
+disabled_tools = []
+
+[mcp_servers.auth]
+type = "static"
+api_key_env = "CONTEXT7_API_KEY"
+api_key_header = "X-API-Key"
+api_key_format = "{token}"
+
+[[mcp_servers]]
+name = "ansible"
+transport = "stdio"
+command = "npx"
+args = [
+    "-y",
+    "@ansible/ansible-mcp-server",
+    "--stdio",
+]
+
+[session_logging]
+enabled = true
+save_dir = ""
+session_prefix = "session"
+generate_titles = true
+
+[project_context]
+default_commit_count = 5
+timeout_seconds = 2.0
+
+[[transcribe_models]]
+name = "voxtral-mini-transcribe-realtime-2602"
+provider = "mistral"
+alias = "voxtral-realtime"
+
+[experiments]
+enable = true

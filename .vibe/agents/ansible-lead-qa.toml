@@ -4,7 +4,7 @@ agent_type = "subagent"
 safety = "neutral"
 bypass_tool_permissions = false
 system_prompt_id = "ansible-lead-qa"
-active_model = "mistral-medium-3.5"
+active_model = "zai-glm-5-3-flash"
 enabled_tools = [
     "read_file",
     "grep",

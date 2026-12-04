@@ -4,6 +4,7 @@ agent_type = "subagent"
 safety = "neutral"
 bypass_tool_permissions = false
 system_prompt_id = "readme-wfsd-style-judge"
+active_model = "mistral-small"
 enabled_tools = [
     "read_file",
     "grep",

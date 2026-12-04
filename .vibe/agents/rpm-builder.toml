@@ -7,8 +7,10 @@ system_prompt_id = "rpm-builder"
 enabled_tools = [
     "read_file",
     "write_file",
+    "edit",
     "grep",
     "bash",
+    "search_and_replace",
     "agents.spawn",
     "ask_user_question",
     "todo",
@@ -17,6 +19,8 @@ enabled_tools = [
 disabled_tools = []
 enabled_skills = [
     "rpm-building",
+    "git-commit",
+    "root-cause-tracing",
 ]
 
 [tools.read_file]
