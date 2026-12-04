@@ -19,7 +19,7 @@
   "enableVersionCheck": true,
   "ignoreWriteProtectedConfigFiles": false,
   "settingsWindowColorScheme": "system",
-  "settingsWindowFlavor": "auto",
+  "settingsWindowFlavor": "sakura-system",
   "trayIconFlavor": "color",
   "hardwareAcceleration": true,
   "lazyInitialization": false,
