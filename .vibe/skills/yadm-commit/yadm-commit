@@ -1,0 +1,251 @@
+#!/usr/bin/env bash
+
+# yadm-commit - Conventional commit tool for yadm repositories
+# Follows the workflow described in the yadm-commit skill
+
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+NC='\033[0m' # No Color
+
+# Commit message types with emojis (Conventional Commits)
+commit_types=(
+    "✨ feat"
+    "🐛 fix"
+    "📝 docs"
+    "💄 style"
+    "♻️ refactor"
+    "⚡ perf"
+    "✅ test"
+    "🔧 chore"
+    "🗑️ revert"
+    "👷 ci"
+)
+
+# Function to run yadm status and check for --no-verify flag
+yadm_pre_commit() {
+    echo "Running pre-commit checks..."
+    
+    # Check if --no-verify flag is present
+    if [[ $# -gt 0 && "$1" == "--no-verify" ]]; then
+        echo "Skipping pre-commit hooks (--no-verify flag detected)"
+        return 0
+    fi
+    
+    # Run yadm status to check current state
+    echo "Current yadm status:"
+    yadm status
+    
+    echo -e "${GREEN}Pre-commit check completed!${NC}"
+}
+
+# Function to auto-stage unstaged files
+yadm_stage_files() {
+    echo "Staging files..."
+    
+    # Check if there are any unstaged changes
+    if ! yadm status --porcelain | grep -q . ; then
+        echo "No unstaged changes to stage."
+        return 0
+    fi
+    
+    # Stage all modified/new files
+    echo "Staging all modified/new files..."
+    yadm add
+    
+    if yadm status --porcelain | grep -q . ; then
+        echo -e "${YELLOW}Warning: Some files may not have been staged.${NC}"
+    else
+        echo -e "${GREEN}All files staged successfully!${NC}"
+    fi
+}
+
+# Function to analyze diff and detect logical units
+yadm_analyze_diff() {
+    echo "Analyzing diff for logical units..."
+    
+    # Get the diff of staged changes
+    echo "Current staged changes:"
+    yadm diff --cached
+    
+    # Simple logical unit detection based on file patterns
+    # In a more sophisticated implementation, this could use git diff parsing
+    # For now, we'll use basic file categorization
+    
+    local logical_units=()
+    
+    # Read files from git diff output and categorize them
+    yadm diff --cached --name-only | while read -r file; do
+        # Determine file category based on extension/path
+        if [[ "$file" =~ ^\.(gitignore|dockerignore)$ ]] || [[ "$file" =~ ^\. ]]; then
+            logical_units+=("config")
+        elif [[ "$file" =~ ^tests/ ]] || [[ "$file" =~ \.test\.(js|ts|py|rb)$ ]]; then
+            logical_units+=("tests")
+        elif [[ "$file" =~ ^(src|lib)/ ]] || [[ "$file" =~ \.(js|ts|py|rb|go|rs)$ ]]; then
+            logical_units+=("code")
+        elif [[ "$file" =~ ^docs/ ]] || [[ "$file" =~ ^(README|CHANGELOG|CONTRIBUTING)\.md$ ]]; then
+            logical_units+=("docs")
+        elif [[ "$file" =~ ^config/ ]] || [[ "$file" =~ \.(yaml|yml|json|toml|cfg|conf)$ ]]; then
+            logical_units+=("config")
+        elif [[ "$file" =~ ^scripts/ ]] || [[ "$file" =~ \.(sh|bash|py|rb)$ ]]; then
+            logical_units+=("scripts")
+        else
+            logical_units+=("other")
+        fi
+    done
+    
+    # Remove duplicates
+    local unique_units=($(echo "${logical_units[@]}" | tr ' ' '\n' | sort -u | tr '\n' ' '))
+    
+    echo "Detected logical units: ${unique_units[*]}"
+    
+    # Check if we have more than one logical unit
+    local unit_count=0
+    for unit in "${unique_units[@]}"; do
+        ((unit_count++))
+    done
+    
+    if [[ $unit_count -gt 1 ]]; then
+        echo -e "${YELLOW}Multiple logical units detected! You may want to split this into separate commits.${NC}"
+        echo "Logical units found: ${unique_units[*]}"
+        return 1
+    else
+        echo -e "${GREEN}Single logical unit detected - proceeding with single commit.${NC}"
+        return 0
+    fi
+}
+
+# Function to get commit message from user
+get_commit_message() {
+    local logical_unit="$1"
+    
+    echo "Enter commit message for logical unit '$logical_unit':"
+    echo "Format: <type>: <description>"
+    echo "Available types: ${commit_types[*]}"
+    echo -e "\nExample: ✨ feat: Add new authentication system"
+    
+    read -p "> " commit_message
+    
+    # Validate format
+    if [[ ! "$commit_message" =~ ^[[:space:]]*([^:[:space:]]+):[[:space:]]*(.+)$ ]]; then
+        echo -e "${RED}Invalid format. Please use: <type>: <description>${NC}"
+        return 1
+    fi
+    
+    # Extract type and description
+    local commit_type="${BASH_REMATCH[1]}"
+    local description="${BASH_REMATCH[2]}"
+    
+    # Find the emoji for this type
+    local emoji=""
+    for ct in "${commit_types[@]}"; do
+        local ct_type="${ct#* }"
+        if [[ "$ct_type" == "$commit_type" ]]; then
+            emoji="${ct%% *}"
+            break
+        fi
+    done
+    
+    if [[ -z "$emoji" ]]; then
+        echo -e "${YELLOW}Unknown type '$commit_type', using ✏️ emoji${NC}"
+        emoji="✏️"
+    fi
+    
+    # Construct final commit message
+    local final_message="$emoji $commit_type: $description"
+    
+    echo "Generated commit message: $final_message"
+    
+    # Confirm with user
+    read -p "Use this message? (y/N): " confirm
+    if [[ "$confirm" != "y" && "$confirm" != "Y" ]]; then
+        echo "Commit message cancelled."
+        return 1
+    fi
+    
+    echo "$final_message"
+}
+
+# Function to execute yadm commit
+yadm_commit() {
+    local commit_message="$1"
+    
+    echo "Executing yadm commit..."
+    echo "Message: $commit_message"
+    
+    # Ensure commit message length <= 72 characters
+    if [[ ${#commit_message} -gt 72 ]]; then
+        echo -e "${YELLOW}Warning: Commit message longer than 72 characters. Truncating...${NC}"
+        commit_message="${commit_message:0:69}..."
+    fi
+    
+    # Execute the commit
+    yadm commit -m "$commit_message"
+    
+    if [[ $? -eq 0 ]]; then
+        echo -e "${GREEN}Commit completed successfully!${NC}"
+    else
+        echo -e "${RED}Commit failed!${NC}"
+        return 1
+    fi
+}
+
+# Main function
+main() {
+    local no_verify=""
+    
+    # Parse command line arguments
+    while [[ $# -gt 0 ]]; do
+        case $1 in
+            --no-verify)
+                no_verify="--no-verify"
+                shift
+                ;;
+            *)
+                echo -e "${RED}Unknown option: $1${NC}"
+                exit 1
+                ;;
+        esac
+    done
+    
+    echo "=== yadm-commit Workflow ==="
+    
+    # Step 1: Pre-commit
+    yadm_pre_commit $no_verify
+    
+    # Step 2: Stage files (if no files staged)
+    yadm_stage_files
+    
+    # Step 3: Analyze diff for logical units
+    yadm_analyze_diff
+    local analyze_result=$?
+    
+    # Step 4: Split decision (user interaction)
+    if [[ $analyze_result -eq 1 ]]; then
+        echo -e "${YELLOW}Do you want to split into separate commits? (y/N): ${NC}"
+        read -p "> " split_confirm
+        if [[ ! "$split_confirm" =~ ^[yY]$ ]]; then
+            echo "Proceeding with single commit."
+        else
+            echo "Please stage files by logical unit and run again."
+            exit 0
+        fi
+    fi
+    
+    # Step 5: Generate commit message
+    local message
+    message=$(get_commit_message "main")
+    if [[ $? -ne 0 ]]; then
+        echo "Commit cancelled by user."
+        exit 0
+    fi
+    
+    # Step 6: Execute commit
+    yadm_commit "$message"
+    
+    echo "=== Workflow completed ==="
+}
+
+# Run main function with all arguments
+main "$@"
