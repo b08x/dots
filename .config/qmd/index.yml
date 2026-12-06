@@ -19,6 +19,11 @@ collections:
     pattern: "**/*.md"
     context:
       "": Examples of Ruby Code related to NLP RAG DB GUI TUI
+  codebase:
+    path: /home/b08x/WorkspaceV3/notebooklm-py
+    pattern: "**/*.md"
+    context:
+      "": Codebase source files for documentation
 models:
   embed: hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf
   generate: hf:tobil/qmd-query-expansion-1.7B-gguf/qmd-query-expansion-1.7B-q4_k_m.gguf
