@@ -9,7 +9,7 @@ glamour_style: dark
 # Allow glab to automatically check for updates and notify you when there are new updates.
 check_update: true
 # Last update check timestamp, used for checking when the last update check was performed.
-last_update_check_timestamp: !!null 2026-12-03T11:11:33-05:00
+last_update_check_timestamp: !!str 2026-12-08T17:49:18-05:00
 # Whether or not to display hyperlink escape characters when listing items like issues or merge requests. Set to TRUE to display hyperlinks in TTYs only. Force hyperlinks by setting FORCE_HYPERLINKS=1 as an environment variable.
 display_hyperlinks: false
 # Default GitLab hostname to use.
@@ -49,8 +49,6 @@ hosts:
         # Use this when SSH uses a different hostname than HTTP/API operations.
         # Only affects SSH cloning and git operations.
         ssh_host:
-        # Your GitLab access token. To get one, read https://docs.gitlab.com/user/profile/personal_access_tokens/
-        token:
         # Custom proxy for this host. Overrides environment proxy settings when set.
         proxy:
         # The domains of associated container registries. These are used to configure the
@@ -62,3 +60,9 @@ hosts:
         # - name: Cf-Access-Client-Secret
         #   valueFromEnv: MY_SECRET_VALUE
         custom_headers: []
+        use_keyring: "true"
+        is_oauth2: "true"
+        oauth2_expiry_date: "2026-12-08T19:53:43-05:00"
+        git_protocol: ssh
+        user: b08x
+last_seen_version: 1.114.0
