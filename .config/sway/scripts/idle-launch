@@ -6,7 +6,7 @@ if pgrep -x swayidle >/dev/null 2>&1; then
 fi
 
 exec swayidle -w \
-    timeout 300 'swaylock -f -c 101319' \
+    timeout 300 'swaylock -f -c 14161f' \
     timeout 600 'swaymsg "output * dpms off"' \
     resume 'swaymsg "output * dpms on"' \
-    before-sleep 'swaylock -f -c 101319'
+    before-sleep 'swaylock -f -c 14161f'

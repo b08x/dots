@@ -62,7 +62,7 @@ hosts:
         custom_headers: []
         use_keyring: "true"
         is_oauth2: "true"
-        oauth2_expiry_date: "2026-12-08T19:53:43-05:00"
+        oauth2_expiry_date: "2026-12-09T10:42:49-05:00"
         git_protocol: ssh
         user: b08x
 last_seen_version: 1.114.0

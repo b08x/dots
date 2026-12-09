@@ -6,12 +6,13 @@ command -v eww >/dev/null 2>&1 || exit 0
 action="${1:-toggle}"
 widget="${2:-sidebar}"
 
-OVERLAYS=("sidebar" "powermenu" "calendar-popup" "audio-popup" "outputs-popup" "network-popup" "ai-usage-popup")
+OVERLAYS=("sidebar" "powermenu" "calendar-popup" "audio-popup" "outputs-popup" "outputs-layout" "network-popup" "ai-usage-popup")
 
 normalize_widget() {
     case "$1" in
         calendar) echo "calendar-popup" ;;
         outputs|displays) echo "outputs-popup" ;;
+        outputs-layout|displays-layout|layout) echo "outputs-layout" ;;
         network) echo "network-popup" ;;
         ai|ai-usage|usage) echo "ai-usage-popup" ;;
         *) echo "$1" ;;
@@ -25,10 +26,22 @@ is_window_open() {
     eww active-windows | awk -F: -v t="$target" '$1 == t { found=1; exit } END { exit !found }'
 }
 
+focused_sway_output() {
+    if command -v swaymsg >/dev/null 2>&1 && command -v jq >/dev/null 2>&1 && [ -n "${SWAYSOCK:-}" ]; then
+        swaymsg -r -t get_outputs 2>/dev/null | jq -r '([.[] | select(.active == true and .focused == true) | .name] + [.[] | select(.active == true) | .name])[0] // empty' 2>/dev/null || true
+    fi
+}
+
 open_window() {
     local target="$1"
+    local focused_out=""
     if ! is_window_open "$target"; then
-        eww open "$target"
+        focused_out="$(focused_sway_output)"
+        if [ -n "$focused_out" ]; then
+            eww open "$target" --screen "$focused_out" || eww open "$target"
+        else
+            eww open "$target"
+        fi
     fi
 }
 
@@ -53,6 +66,7 @@ state_var_for() {
         calendar-popup) echo "calendar_visible" ;;
         audio-popup) echo "audio_visible" ;;
         outputs-popup) echo "outputs_visible" ;;
+        outputs-layout) echo "outputs_layout_visible" ;;
         network-popup) echo "network_visible" ;;
         ai-usage-popup) echo "ai_usage_visible" ;;
         *) echo "" ;;

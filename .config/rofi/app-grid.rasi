@@ -61,7 +61,7 @@ entry {
     text-color:                 inherit;
     cursor:                     text;
     placeholder:                "Search applications...";
-    placeholder-color:          #abb2bf;
+    placeholder-color:          #9ca3af;
 }
 
 listview {
