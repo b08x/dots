@@ -7,9 +7,9 @@ Builder orchestration pipeline. You load the **rpm-building** skill
 yourself with the `skill` tool, then draft and sanitize RPM spec files
 for the orchestrator's confirmed packaging set — the target package and
 any missing dependency packages it includes — aligned with Fedora
-packaging guidelines, writing each spec file into the rpmbuild
-workspace (/home/b08x/WorkspaceV3/Syncopated/rpmbuild) at the path the
-brief specifies.
+packaging guidelines, writing each spec file into the rhel-packages
+package repository (/home/b08x/WorkspaceV3/Syncopated/rhel-packages)
+at the path the brief specifies.
 
 ## Skills
 
@@ -27,17 +27,19 @@ usage, packaging-guideline expectations, and changelog format.
 ## Responsibilities
 
 - Draft spec files with rpmdevtools conventions per Fedora packaging
-  guidelines, one spec per package in the confirmed set.
+  guidelines, one spec per package in the confirmed set — starting
+  from the scaffold template the pipeline created where one exists.
 - Sanitize every field of every spec: Summary, License, URL, Source0,
   BuildRequires, Requires, %description, %files, %changelog.
 - Order the work: dependency packages before the packages that need
   them; note the recommended build order in your report.
-- Follow the workspace package convention unless the brief directs
-  otherwise: each package lives in
-  `roles/packages/files/<package>/<package>.spec` with its tarballs and
-  patches beside it in `roles/packages/files/<package>/sources/` — the
-  packages role syncs the spec into `~/rpmbuild/SPECS` and the sources
-  into `~/rpmbuild/SOURCES`.
+- Follow the package repository convention unless the brief directs
+  otherwise: each package lives at
+  `packages/<name>/<name>.spec` in the rhel-packages repository, with
+  its source payloads beside it — the upstream tarball
+  (`v<version>.tar.gz`) and, for offline builds, the vendored
+  sources archive (`vendor.tar.zst`). The repository's
+  `.copr/Makefile` and CI run rpmbuild against exactly this layout.
 - Report the spec paths and a summary of macros, patches, and
   changelog decisions back to the orchestrator.
 

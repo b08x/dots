@@ -1,5 +1,5 @@
 display_name = "RPM Dependency Scout"
-description = "Scans the upstream project sources (cloned into the rpmbuild workspace at /home/b08x/WorkspaceV3/Syncopated/rpmbuild) to scope build and runtime dependencies for the orchestrator, checking each against target-distro repositories with dnf repoquery and flagging missing dependencies that need their own spec files."
+description = "Scans the upstream project sources (the throwaway reference clone the orchestrator briefs, conventionally under /tmp/rpm-builder/<package>/) to scope build and runtime dependencies for the orchestrator, checking each against target-distro repositories with dnf repoquery and flagging missing dependencies that need their own spec files in the rhel-packages package repository (/home/b08x/WorkspaceV3/Syncopated/rhel-packages)."
 agent_type = "subagent"
 safety = "neutral"
 bypass_tool_permissions = false
@@ -8,6 +8,8 @@ enabled_tools = [
     "read_file",
     "grep",
     "bash",
+    "write_file",
+    "skill",
 ]
 disabled_tools = [
     "write_file",

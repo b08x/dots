@@ -1,5 +1,5 @@
 display_name = "RPM Repo Publisher"
-description = "Publishes verified builds and repositories to Fedora COPR with copr-cli for the orchestrator, creating chroots, submitting builds, and confirming repository state."
+description = "Publishes verified packages and repositories to Fedora COPR for the orchestrator by driving the syncopated.rpmbuilder collection's copr playbook (COPR project setup, SCM package sync, build submission, watching, badges) with copr-cli as the fallback surface, creating chroots, submitting builds, and confirming repository state."
 agent_type = "subagent"
 safety = "neutral"
 bypass_tool_permissions = false
@@ -8,9 +8,10 @@ enabled_tools = [
     "read_file",
     "grep",
     "bash",
+    "write_file",
+    "skill",
 ]
 disabled_tools = [
-    "write_file",
     "search_replace",
     "agents.spawn",
 ]
