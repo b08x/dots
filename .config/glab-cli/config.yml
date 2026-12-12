@@ -9,7 +9,7 @@ glamour_style: dark
 # Allow glab to automatically check for updates and notify you when there are new updates.
 check_update: true
 # Last update check timestamp, used for checking when the last update check was performed.
-last_update_check_timestamp: !!str 2026-12-08T17:49:18-05:00
+last_update_check_timestamp: !!str 2026-12-11T10:02:26-05:00
 # Whether or not to display hyperlink escape characters when listing items like issues or merge requests. Set to TRUE to display hyperlinks in TTYs only. Force hyperlinks by setting FORCE_HYPERLINKS=1 as an environment variable.
 display_hyperlinks: false
 # Default GitLab hostname to use.
@@ -62,7 +62,7 @@ hosts:
         custom_headers: []
         use_keyring: "true"
         is_oauth2: "true"
-        oauth2_expiry_date: "2026-12-09T10:42:49-05:00"
+        oauth2_expiry_date: "2026-12-11T15:41:02-05:00"
         git_protocol: ssh
         user: b08x
 last_seen_version: 1.114.0

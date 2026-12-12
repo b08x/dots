@@ -8,7 +8,7 @@
             }
         ],
         "target_uinput": "keyboard",
-        "output_symbol": "Control_L + Alt_L + space",
+        "output_symbol": "Super_L + KEY_D",
         "mapping_type": "key_macro"
     },
     {
@@ -56,7 +56,7 @@
             }
         ],
         "target_uinput": "keyboard",
-        "output_symbol": "Super_L + minus",
+        "output_symbol": "Menu",
         "mapping_type": "key_macro"
     },
     {
@@ -68,7 +68,7 @@
             }
         ],
         "target_uinput": "keyboard",
-        "output_symbol": "KEY_UP",
+        "output_symbol": "Super_L + Shift_L + KEY_SPACE",
         "mapping_type": "key_macro"
     },
     {
@@ -80,7 +80,7 @@
             }
         ],
         "target_uinput": "keyboard",
-        "output_symbol": "KEY_DOWN",
+        "output_symbol": "Super_L + minus",
         "mapping_type": "key_macro"
     },
     {
@@ -92,7 +92,7 @@
             }
         ],
         "target_uinput": "keyboard",
-        "output_symbol": "Escape",
+        "output_symbol": "Super_L + Shift_L + minus",
         "mapping_type": "key_macro"
     }
 ]

@@ -245,6 +245,8 @@ fi
 
 export NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-bundle.crt
 
+export PATH="/home/b08x/.devcontainers/bin:$PATH"
+
 # Ensure PATH has no duplicates (Kaizen: Error Proofing)
 typeset -U path
 

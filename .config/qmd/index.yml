@@ -23,7 +23,23 @@ collections:
     path: /home/b08x/WorkspaceV3/notebooklm-py
     pattern: "**/*.md"
     context:
-      "": Codebase source files for documentation
+      "": "Ingestion bounded context: file/skill discovery, AST-aware code chunking, chunk summarization, and write-time vector storage"
+  phantomagent:
+    path: /home/b08x/WorkspaceV3/phantom-agent
+    pattern: "**/*.md"
+    context:
+      "": |-
+        
+        Retrieval is hybrid: vector similarity and full-text search run in parallel, fuse by
+        reciprocal rank fusion, and are re-ranked by a local cross-encoder. Everything layered
+        above storage — topic modeling, SFL annotation, managed prompts — exists to sharpen that
+        retrieval and to leave a trail in Langfuse worth mining later as a dataset.
+  dredge:
+    path: /home/b08x/WorkspaceV3/ArchiveCrawl/dredge
+    pattern: "**/*.md"
+  sc-context-db:
+    path: /home/b08x/WorkspaceV3/syncopated-context-compiler
+    pattern: "**/*.md"
 models:
   embed: hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf
   generate: hf:tobil/qmd-query-expansion-1.7B-gguf/qmd-query-expansion-1.7B-q4_k_m.gguf
