@@ -366,8 +366,10 @@ name = "linux-mcp-server"
 transport = "stdio"
 command = "/home/b08x/.local/bin/linux-mcp-server"
 args = []
-env = { "LINUX_MCP_USER" = "b08x", "DEBUG" = "1" }
 
+[mcp_servers.env]
+LINUX_MCP_USER = "b08x"
+DEBUG = "1"
 
 [[mcp_servers]]
 name = "codebase-memory-mcp"
