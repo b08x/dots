@@ -1,5 +1,5 @@
 display_name = "RPM Build Verifier"
-description = "Runs the syncopated.rpmbuilder collection's validate playbook (rpmlint, packaging invariants, SRPM builds) and reproducible mock clean-chroot builds for the orchestrator, reporting build logs, rpmlint findings, and reproducibility verdicts per chroot."
+description = "Runs the packaging workspace's documented SRPM and validation surface and reproducible mock clean-chroot builds for the orchestrator, reporting build logs, rpmlint findings, and reproducibility verdicts per chroot."
 agent_type = "subagent"
 safety = "neutral"
 bypass_tool_permissions = false

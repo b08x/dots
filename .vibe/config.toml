@@ -16,7 +16,7 @@ api_write_timeout = 30.0
 api_pool_timeout = 10.0
 vibe_base_url = "https://chat.mistral.ai"
 vibe_code_sessions_base_url = "https://chat.mistral.ai"
-active_model = ""
+active_model = "glm-5-3"
 allowed_models = []
 auto_compact_threshold = 200000
 raise_on_compaction_failure = false
@@ -50,7 +50,7 @@ include_project_context = true
 include_prompt_detail = true
 include_commit_signature = true
 worktree_limit = 15
-theme = "textual-dark"
+theme = "ansi-dark"
 console_base_url = "https://console.mistral.ai"
 displayed_workdir = ""
 disable_welcome_banner_animation = false
@@ -362,10 +362,12 @@ args = [
 ]
 
 [[mcp_servers]]
-name = "rubydex"
+name = "linux-mcp-server"
 transport = "stdio"
-command = "/home/b08x/.vibe/plugins/ruby-dev/scripts/rubydex-mcp.sh"
+command = "/home/b08x/.local/bin/linux-mcp-server"
 args = []
+env = { "LINUX_MCP_USER" = "b08x", "DEBUG" = "1" }
+
 
 [[mcp_servers]]
 name = "codebase-memory-mcp"
