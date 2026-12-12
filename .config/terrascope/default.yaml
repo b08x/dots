@@ -54,6 +54,7 @@ terminal:
 # Main loop, input and key bindings
 # ---------------------------------------------------------------------------
 app:
+  units: imperial
   panel_visible_at_start: true     # bottom panel shown at launch
   min_terminal_width: 60           # below this the app says "Terminal too small"
   min_terminal_height: 20
@@ -384,21 +385,19 @@ layers:
       opacity: 0.65              # 1 = full palette colours, lower = fainter (blends towards blend_color)
       blend_color: "#1a232d"     # roughly the map's water / land colour
       satellite_frames: 6        # legacy setting; RainViewer no longer supplies satellite data
-      animate: false             # false = hold the live frame still (slider to move); true = loop all frames
+      animate: true             # false = hold the live frame still (slider to move); true = loop all frames
       # The world is fetched as one Web-Mercator raster of 2^world_zoom squared
       # tiles (z=2, 512px = 16 requests per frame). Raise for finer detail at 4x requests.
       world_zoom: 2
       tile_size: 512
       intensity_min: 16          # raw 8-bit values mapped to 0..1 intensity
-      intensity_max: 200
+      intensity_max: 238
       frame_seconds: 0.6         # time each animation frame is shown
       frame_hold_last_seconds: 1.8  # pause on the newest frame before looping
       supersample: 2             # samples per half-cell along each axis (1 = fastest, 3 = smoothest)
-      # Number of intensity levels / colours. A cell can need one curses colour pair
-      # per (top, bottom) combination = steps^2 pairs, out of ~255 for the whole
-      # screen. Above ~10 colours start getting mixed up (black / wrong squares).
+      opacity: 0.75              # optional: slightly higher than 0.65 so greens/yellows stay crisp after blending
       color_steps: 10
-      palette_stops: [[0.00, "#25346e"], [0.30, "#3f58c7"], [0.50, "#8a4fc4"], [0.70, "#f2507b"], [0.88, "#ff8a5a"], [1.00, "#ffd36b"]]
+      palette_stops: [[0.00, "#24c868"], [0.25, "#00a800"], [0.45, "#007a00"], [0.60, "#ffe600"], [0.74, "#ff7800"], [0.88, "#e60000"], [1.00, "#d400ff"]]
       cloud_stops: [[0.0, "#2a2f3a"], [1.0, "#f2f4f8"]]
     earthquakes:
       enabled: true              # start with the earthquakes on
