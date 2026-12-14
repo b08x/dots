@@ -11,7 +11,7 @@
   "~/.config/eww/scripts/daemons/network-status")
 
 (deflisten outputs_info
-           :initial "{\"available\": false, \"active_count\": 0, \"total_count\": 0, \"summary\": \"Unavailable\", \"auto_layout\": true, \"hotplug_message\": \"\", \"outputs\": []}"
+           :initial "{\"available\": false, \"active_count\": 0, \"total_count\": 0, \"summary\": \"Unavailable\", \"auto_layout\": true, \"hotplug_message\": \"\", \"outputs\": [], \"preview_slots\": [{\"name\":\"\",\"active\":false,\"is_primary\":false,\"focused\":false,\"position\":\"\",\"preview_x\":0,\"preview_y\":0,\"preview_w\":0,\"preview_h\":0},{\"name\":\"\",\"active\":false,\"is_primary\":false,\"focused\":false,\"position\":\"\",\"preview_x\":0,\"preview_y\":0,\"preview_w\":0,\"preview_h\":0},{\"name\":\"\",\"active\":false,\"is_primary\":false,\"focused\":false,\"position\":\"\",\"preview_x\":0,\"preview_y\":0,\"preview_w\":0,\"preview_h\":0},{\"name\":\"\",\"active\":false,\"is_primary\":false,\"focused\":false,\"position\":\"\",\"preview_x\":0,\"preview_y\":0,\"preview_w\":0,\"preview_h\":0},{\"name\":\"\",\"active\":false,\"is_primary\":false,\"focused\":false,\"position\":\"\",\"preview_x\":0,\"preview_y\":0,\"preview_w\":0,\"preview_h\":0},{\"name\":\"\",\"active\":false,\"is_primary\":false,\"focused\":false,\"position\":\"\",\"preview_x\":0,\"preview_y\":0,\"preview_w\":0,\"preview_h\":0}]}"
   "~/.config/eww/scripts/daemons/outputs-status --listen")
 
 (defpoll audio_info :interval "1s" :initial "{\"available\": false, \"sink\": {\"volume\": \"0%\", \"percent\": 0, \"muted\": false, \"name\": \"\", \"description\": \"Unavailable\"}, \"source\": {\"volume\": \"0%\", \"percent\": 0, \"muted\": false, \"name\": \"\", \"description\": \"Unavailable\"}, \"sinks\": [], \"sources\": []}"
@@ -49,13 +49,24 @@
 (defvar powermenu_visible false)
 (defvar calendar_visible false)
 (defvar audio_visible false)
-(defvar outputs_visible false)
 (defvar outputs_layout_visible false)
+(defvar outputs_active_tab "settings")
+(defvar outputs_status_msg "")
 (defvar kanshi_status_msg "")
 (defvar network_visible false)
 (defvar ai_usage_visible false)
 (defvar dictation_sidebar_visible false)
 (defvar system_status_sidebar_visible false)
+(defvar hotkeys_visible false)
+(defvar theme_chooser_visible false)
+(defvar theme_selected "aphelion")
+(defpoll theme_state
+  :interval "2s"
+  :initial "{\"active\":\"aphelion\",\"font\":\"JetBrains Mono\",\"font_size\":10,\"themes\":[],\"groups\":{\"shell\":true,\"terminals\":true,\"toolkits\":true,\"browser\":true,\"editor\":true}}"
+  "~/.config/eww/scripts/theme-status")
+(defvar hotkeys_active_app "sway")
+(defvar hotkeys_filter "")
+(defvar hotkeys_data "{\"apps\":[],\"active\":{\"id\":\"sway\",\"label\":\"sway\",\"subtitle\":\"\",\"sections\":[]},\"filter\":\"\"}")
 (defvar net_connect_ssid "")
 (defvar net_password "")
 (defvar net_status_msg "")
@@ -74,3 +85,5 @@
 (include "windows/ai-usage.yuck")
 (include "windows/dictation-sidebar.yuck")
 (include "windows/system-status-sidebar.yuck")
+(include "windows/hotkeys.yuck")
+(include "windows/theme-chooser.yuck")

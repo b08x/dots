@@ -512,12 +512,48 @@ menu {
   padding: 12px 6px;
 }
 
-// Outputs (Displays) Popup Styles
-.outputs-popup {
-  @include popup-surface;
-  padding: 14px;
+// Outputs (Displays) Standalone Centered Modal Styles
+.output-hotplug-banner {
+  background-color: rgba($x2, 0.14);
+  border: 1px solid rgba($x2, 0.35);
+  border-radius: 6px;
+  padding: 5px 10px;
+  color: $x2;
+  font-size: 11px;
+  font-weight: bold;
+}
 
-  .output-card {
+.outputs-layout-modal {
+  @include popup-surface;
+  min-width: 440px;
+  padding: 16px;
+
+  .outputs-tabs {
+    background-color: rgba($x8, 0.45);
+    border-radius: 8px;
+    padding: 4px;
+
+    .outputs-tab-btn {
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12px;
+      color: $x7;
+
+      &:hover {
+        background-color: rgba($accent, 0.15);
+        color: $xfg;
+      }
+
+      &.active {
+        background-color: rgba($accent, 0.25);
+        color: $accent;
+        font-weight: bold;
+      }
+    }
+  }
+
+  .output-card,
+  .layout-output-row {
     background-color: rgba($x8, 0.4);
     border-radius: 8px;
     padding: 10px;
@@ -525,9 +561,7 @@ menu {
     &.inactive {
       opacity: 0.72;
     }
-  }
 
-  .output-card-header {
     .output-name {
       font-size: 13px;
       font-weight: bold;
@@ -537,6 +571,28 @@ menu {
     .output-meta {
       font-size: 11px;
       color: $x7;
+    }
+
+    .output-conf-badge {
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 10px;
+      font-weight: bold;
+
+      &.saved {
+        background-color: rgba($x2, 0.18);
+        color: $x2;
+      }
+
+      &.modified {
+        background-color: rgba($x3, 0.2);
+        color: $x3;
+      }
+
+      &.unsaved {
+        background-color: rgba($x8, 0.8);
+        color: $x7;
+      }
     }
 
     .output-toggle-btn {
@@ -563,31 +619,6 @@ menu {
     }
   }
 
-  .output-row-label {
-    font-size: 11px;
-    color: $x7;
-    min-width: 48px;
-  }
-
-  .output-chip {
-    background-color: $x8;
-    color: $x7;
-    border-radius: 6px;
-    padding: 3px 8px;
-    font-size: 11px;
-
-    &:hover {
-      background-color: rgba($accent, 0.2);
-      color: $xfg;
-    }
-
-    &.active {
-      background-color: rgba($accent, 0.25);
-      color: $accent;
-      font-weight: bold;
-    }
-  }
-
   .output-modes-list {
     .output-mode-btn {
       padding: 4px 8px;
@@ -607,35 +638,6 @@ menu {
       }
     }
   }
-
-  .output-layout-open-btn {
-    background-color: rgba($accent, 0.16);
-    color: $accent;
-    border-radius: 6px;
-    padding: 3px 8px;
-    font-size: 11px;
-    font-weight: bold;
-
-    &:hover {
-      background-color: rgba($accent, 0.28);
-      color: $xfg;
-    }
-  }
-}
-
-.output-hotplug-banner {
-  background-color: rgba($x2, 0.14);
-  border: 1px solid rgba($x2, 0.35);
-  border-radius: 6px;
-  padding: 5px 10px;
-  color: $x2;
-  font-size: 11px;
-  font-weight: bold;
-}
-
-.outputs-layout-modal {
-  @include popup-surface;
-  padding: 16px;
 
   .layout-preview-frame {
     background-color: rgba($x8, 0.35);
@@ -676,54 +678,10 @@ menu {
     }
   }
 
-  .layout-output-row {
-    background-color: rgba($x8, 0.4);
-    border-radius: 8px;
-    padding: 10px;
-
-    &.inactive {
-      opacity: 0.72;
-    }
-
-    .output-name {
-      font-size: 13px;
-      font-weight: bold;
-      color: $xfg;
-    }
-
-    .output-meta {
-      font-size: 11px;
-      color: $x7;
-    }
-
-    .output-toggle-btn {
-      background-color: $x8;
-      color: $x7;
-      border-radius: 6px;
-      padding: 4px 10px;
-      font-size: 11px;
-      font-weight: bold;
-
-      &:hover {
-        background-color: rgba($accent, 0.2);
-        color: $xfg;
-      }
-
-      &.active {
-        background-color: rgba($x2, 0.2);
-        color: $x2;
-      }
-
-      &:disabled {
-        opacity: 0.5;
-      }
-    }
-  }
-
   .output-row-label {
     font-size: 11px;
     color: $x7;
-    min-width: 40px;
+    min-width: 48px;
   }
 
   .output-chip {
@@ -1038,5 +996,305 @@ menu {
     }
     .tile-title { font-size: 13px; font-weight: bold; }
     .tile-detail { font-size: 11px; opacity: 0.75; }
+  }
+}
+
+// Hotkeys cheatsheet overlay (split layout)
+.hotkeys-popup {
+  @include popup-surface;
+  min-width: 880px;
+  min-height: 540px;
+
+  .hotkeys-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid $x8;
+
+    .hotkeys-title {
+      font-size: 14px;
+      font-weight: bold;
+      color: $xfg;
+    }
+
+    .hotkeys-subtitle {
+      font-size: 11px;
+      color: $x7;
+    }
+
+    .hotkeys-close-btn {
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid $x8;
+      color: $x7;
+      font-size: 11px;
+
+      &:hover,
+      &:focus {
+        background-color: $x8;
+        color: $xfg;
+      }
+    }
+  }
+
+  .hotkeys-rail {
+    min-width: 200px;
+    padding: 12px 10px;
+    border-right: 1px solid $x8;
+    background-color: rgba($x0, 0.45);
+
+    .hotkeys-rail-btn {
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      color: $x7;
+      font-size: 12px;
+
+      &:hover,
+      &:focus {
+        background-color: $x8;
+        color: $xfg;
+      }
+
+      &.active {
+        background-color: rgba($accent, 0.16);
+        border-color: $accent;
+        color: $xfg;
+        font-weight: bold;
+      }
+
+      .hotkeys-rail-count {
+        padding: 1px 6px;
+        border-radius: 999px;
+        background-color: rgba($x8, 0.85);
+        color: $x7;
+        font-size: 11px;
+      }
+    }
+
+    .hotkeys-rail-note {
+      padding: 10px;
+      border: 1px dashed $x8;
+      border-radius: 6px;
+      font-size: 11px;
+      color: $x7;
+    }
+  }
+
+  .hotkeys-toolbar {
+    padding: 12px 16px;
+    border-bottom: 1px solid $x8;
+
+    .hotkeys-filter-input {
+      background-color: rgba($x8, 0.55);
+      border: 1px solid $x8;
+      border-radius: 6px;
+      padding: 6px 10px;
+      color: $xfg;
+      font-size: 12px;
+
+      &:focus {
+        border-color: $accent;
+      }
+    }
+
+    .hotkeys-clear-btn {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid $x8;
+      color: $x7;
+      font-size: 11px;
+
+      &:hover {
+        background-color: $x8;
+        color: $xfg;
+      }
+    }
+  }
+
+  .hotkeys-rows {
+    padding: 8px 16px 16px;
+  }
+
+  .hotkeys-empty {
+    padding: 28px 8px;
+    color: $x7;
+    font-size: 12px;
+  }
+
+  .hotkeys-section-title {
+    margin: 10px 0 4px;
+    font-size: 11px;
+    font-weight: bold;
+    color: $accent;
+  }
+
+  .hotkeys-row {
+    padding: 8px 2px;
+    border-bottom: 1px solid rgba($x8, 0.7);
+
+    .hotkeys-action {
+      font-size: 12px;
+      color: $xfg;
+    }
+  }
+
+  .hotkeys-kbd {
+    min-width: 24px;
+    min-height: 24px;
+    padding: 2px 8px;
+    border-radius: 5px;
+    background-color: rgba($x8, 0.75);
+    border: 1px solid mix($xfg, $x8, 12%);
+    border-bottom-width: 2px;
+    color: $xfg;
+    font-size: 12px;
+
+    &.mod {
+      color: $x12;
+    }
+  }
+}
+
+// Theme & Font Chooser Overlay (Promoted Swatch Variant)
+.tc-modal {
+  @include popup-surface;
+  padding: 18px;
+  color: $xfg;
+}
+
+.tc-title {
+  font-size: 15px;
+  font-weight: bold;
+  color: $xfg;
+}
+
+.tc-sub,
+.tc-hint,
+.tc-pill-label {
+  font-size: 11px;
+  color: $x7;
+}
+
+.tc-close-btn {
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: $x7;
+  &:hover {
+    background-color: $x8;
+    color: $xfg;
+  }
+  &:focus {
+    border: 1px solid $accent;
+  }
+}
+
+.tc-badge {
+  background-color: $x8;
+  color: $xfg;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 10px;
+}
+
+.tc-swatch-card {
+  background-color: rgba($x8, 0.35);
+  border: 1px solid $x8;
+  border-radius: 8px;
+  padding: 10px;
+  &:hover {
+    background-color: rgba($x8, 0.55);
+  }
+  &.selected,
+  &:focus {
+    border-color: $accent;
+    background-color: rgba($accent, 0.14);
+  }
+}
+
+.tc-card-name {
+  font-size: 12px;
+  font-weight: bold;
+  color: $xfg;
+}
+
+.tc-dot {
+  min-height: 10px;
+  border-radius: 2px;
+}
+
+.tc-font-bar {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid $x8;
+  background-color: rgba($x8, 0.28);
+}
+
+.tc-step-btn {
+  min-width: 26px;
+  min-height: 24px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  border: 1px solid $x8;
+  background-color: $x8;
+  color: $xfg;
+  font-size: 12px;
+  font-weight: bold;
+  &:hover {
+    border-color: $accent;
+  }
+  &:focus {
+    border: 2px solid $accent;
+  }
+}
+
+.tc-font-name,
+.tc-font-size {
+  font-size: 12px;
+  font-weight: bold;
+  color: $xfg;
+  min-width: 40px;
+}
+
+.tc-target-pills {
+  padding-top: 8px;
+  border-top: 1px solid $x8;
+}
+
+.tc-pill {
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid $x8;
+  background-color: rgba($x8, 0.45);
+  color: $x7;
+  font-size: 11px;
+  &.enabled {
+    border-color: $accent;
+    color: $xfg;
+    background-color: rgba($accent, 0.18);
+  }
+  &:focus {
+    border: 2px solid $accent;
+  }
+}
+
+.tc-footer {
+  padding-top: 10px;
+  border-top: 1px solid $x8;
+}
+
+.tc-btn {
+  padding: 7px 14px;
+  border-radius: 6px;
+  border: 1px solid $x8;
+  background-color: $x8;
+  color: $xfg;
+  font-size: 12px;
+  font-weight: bold;
+  &.tc-btn-primary {
+    background-color: $accent;
+    border-color: $accent;
+    color: $xbg;
+  }
+  &:focus {
+    border: 2px solid $xfg;
   }
 }

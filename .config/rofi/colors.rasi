@@ -1,9 +1,1 @@
-* {
-    background: #14161f;
-    background-alt: #191c26;
-    foreground: #f1f3f9;
-    selected: #7c6ef6;
-    selection-bg: #7c6ef6;
-    selection-fg: #0f1016;
-    urgent: #ef4444;
-}
+/home/b08x/.local/share/sway-themes/clinical-dark/rofi-colors.rasi

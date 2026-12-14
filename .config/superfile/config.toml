@@ -13,7 +13,7 @@
 
 #-- File Editor
 # Default: $EDITOR
-editor = ""
+editor = "micro"
 
 #-- Directory Editor
 # 
@@ -54,7 +54,7 @@ file_size_use_si = false
 #-- Default File Sort Type
 # (0: Name, 1: Size, 2: Date Modified, 3: Type, 4: Natural).
 # Natural sort treats numeric sequences as numbers (e.g., file2 before file10).
-default_sort_type = 0
+default_sort_type = 4
 
 #-- Sort Order Reversing
 # true: Descending.
@@ -119,12 +119,12 @@ transparent_background = false
 # Width of the file preview panel will be 1/n of the total width.
 # Values recommended to be in 2–10.
 # Default (0): Use the same width as file picker panel.
-file_preview_width = 0
+file_preview_width = 2
 
 #-- File Preview Border
 # Enable border around the file preview panel for better visual separation.
 # Default: false (no border)
-enable_file_preview_border = false
+enable_file_preview_border = true
 
 #-- Sidebar Width
 # If you don't want to display the sidebar, you can input 0 directly.
@@ -168,7 +168,7 @@ enable_md5_checksum = false
 #
 #-- Zoxide Support - Smart directory navigation!
 # Requires: zoxide
-zoxide_support = false
+zoxide_support = true
 
 #-- File opening rules
 # Map file extensions to commands used to open them.
@@ -179,3 +179,30 @@ zoxide_support = false
 #   pdf = "zathura"
 #   conf = "nvim"
 [open_with]
+# Note: superfile detaches [open_with] commands from the terminal, so only GUI
+# apps work here. Use 'e' (open_file_with_editor) to open files in micro.
+
+# Audio / Video (from ranger rifle.conf; mpv-window.sh forces a GUI window for audio)
+mp3 = "/home/b08x/.config/superfile/mpv-window.sh"
+wav = "/home/b08x/.config/superfile/mpv-window.sh"
+flac = "/home/b08x/.config/superfile/mpv-window.sh"
+opus = "/home/b08x/.config/superfile/mpv-window.sh"
+ogg = "/home/b08x/.config/superfile/mpv-window.sh"
+m4a = "/home/b08x/.config/superfile/mpv-window.sh"
+aac = "/home/b08x/.config/superfile/mpv-window.sh"
+mp4 = "mpv"
+mkv = "mpv"
+webm = "mpv"
+mov = "mpv"
+avi = "mpv"
+
+# Images (from ranger rifle.conf)
+png = "imv"
+jpg = "imv"
+jpeg = "imv"
+webp = "imv"
+gif = "imv"
+svg = "imv"
+
+# Documents
+pdf = "xdg-open"
