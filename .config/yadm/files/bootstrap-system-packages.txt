@@ -8,3 +8,4 @@ pinentry-tty
 python3-pyyaml
 python3-rich
 zsh
+uv
