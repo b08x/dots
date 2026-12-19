@@ -4,7 +4,6 @@ agent_type = "subagent"
 safety = "destructive"
 bypass_tool_permissions = false
 system_prompt_id = "typescript-lead-cleaner"
-active_model = "codestral"
 enabled_tools = [
     "read_file",
     "write_file",

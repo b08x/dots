@@ -16,9 +16,11 @@ api_write_timeout = 30.0
 api_pool_timeout = 10.0
 vibe_base_url = "https://chat.mistral.ai"
 vibe_code_sessions_base_url = "https://chat.mistral.ai"
-active_model = "glm-5-3"
+active_model = "mistral-5-flash"
 allowed_models = []
 auto_compact_threshold = 200000
+compaction_max_output_tokens = 16000
+compaction_reasoning_limit_tokens = 32000
 raise_on_compaction_failure = false
 enabled_tools = []
 disabled_tools = []
@@ -64,67 +66,16 @@ voice_mode_enabled = true
 narrator_enabled = true
 active_transcribe_model = "voxtral-realtime"
 active_tts_model = "voxtral-tts"
-tts_models = [
-    { name = "voxtral-mini-tts-latest", provider = "mistral", alias = "voxtral-tts" },
-]
 applied_migrations = [
     "bash_read_only_defaults_v1",
 ]
+experimental_enable_document_library_connector = true
+experimental_enable_registry_skills = true
+experimental_enable_local_projects = true
 
-[[models]]
-name = "mistral-vibe-cli-latest"
-provider = "mistral"
-alias = "mistral-medium-3.5"
-display_name = "Mistral Medium 3.5"
-temperature = 1.0
-input_price = 1.5
-output_price = 7.5
-cached_input_price = 0.15
-thinking = "high"
-supports_images = true
-auto_compact_threshold = 200000
-
-[[models]]
-name = "zai-glm-5-3"
-provider = "mistral"
-alias = "glm-5-3"
-thinking = "high"
-
-[[models]]
-name = "zai-glm-5-2"
-provider = "mistral"
-alias = "glm-5-2"
-thinking = "medium"
-
-[[models]]
-name = "mistral-large-latest"
-provider = "mistral"
-alias = "mistral-large"
-
-[[models]]
-name = "mistral-medium-latest"
-provider = "mistral"
-alias = "mistral-medium"
-thinking = "high"
-
-[[models]]
-name = "mistral-small-latest"
-provider = "mistral"
-alias = "mistral-small"
-thinking = "high"
-
-[[models]]
-name = "codestral-latest"
-provider = "mistral"
-alias = "codestral"
-
-[[models]]
-thinking = "high"
-alias = "zai-glm-5-3-flash"
-
-[[models]]
-thinking = "medium"
-alias = "mistral-large-4-0-3"
+tts_models = [
+    { name = "voxtral-mini-tts-latest", provider = "mistral", alias = "voxtral-tts" },
+]
 
 [[providers]]
 name = "mistral"
@@ -139,11 +90,145 @@ api_key_env_var = "OPENROUTER_API_KEY"
 backend = "generic"
 emits_finish_reason = false
 
+[[models]]
+name = "zai-glm-5-4"
+provider = "mistral"
+alias = "glm-5-4"
+max_context_length = 1048576
+temperature = 0.2
+input_price = 1.4
+output_price = 4.4
+thinking = "high"
+
+[[models]]
+name = "zai-glm-5-3"
+provider = "mistral"
+alias = "glm-5-3"
+max_context_length = 1048576
+temperature = 0.2
+input_price = 1.4
+output_price = 4.4
+thinking = "high"
+
+[[models]]
+name = "zai-glm-5-3-flash"
+provider = "mistral"
+alias = "glm-5-3-flash"
+max_context_length = 1048576
+temperature = 0.2
+input_price = 0.15
+output_price = 0.5
+thinking = "high"
+
+[[models]]
+name = "v4.1-flash-1017"
+provider = "mistral"
+alias = "deepseek-v4.1-flash"
+max_context_length = 1048576
+temperature = 0.2
+input_price = 0.3
+output_price = 1.2
+thinking = "high"
+
+[[models]]
+name = "mistral-5-flash"
+provider = "mistral"
+alias = "mistral-5-flash"
+max_context_length = 1048576
+temperature = 1.0
+input_price = 0.21
+output_price = 0.6
+thinking = "high"
+
+[[models]]
+name = "mistral-5-nano"
+provider = "mistral"
+alias = "mistral-5-nano"
+max_context_length = 1048576
+temperature = 1.0
+input_price = 0.105
+output_price = 0.3
+thinking = "high"
+
+[[models]]
+name = "mistral-large-latest"
+provider = "mistral"
+alias = "mistral-large-4"
+max_context_length = 1048576
+temperature = 0.2
+input_price = 0.7
+output_price = 2.1
+thinking = "high"
+
+[[models]]
+name = "mistral-small-latest"
+provider = "mistral"
+alias = "mistral-small"
+max_context_length = 262144
+temperature = 0.2
+input_price = 0.15
+output_price = 0.6
+thinking = "high"
+
+[[models]]
+name = "magistral-medium-latest"
+provider = "mistral"
+alias = "magistral-medium"
+max_context_length = 131072
+temperature = 0.2
+input_price = 2.0
+output_price = 5.0
+
+[[models]]
+name = "ministral-14b-latest"
+provider = "mistral"
+alias = "ministral-14b"
+max_context_length = 262144
+temperature = 0.2
+input_price = 0.2
+output_price = 0.2
+
+[[models]]
+name = "ministral-8b-latest"
+provider = "mistral"
+alias = "ministral-8b"
+max_context_length = 262144
+temperature = 0.2
+input_price = 0.15
+output_price = 0.15
+
+[[models]]
+name = "ministral-3b-latest"
+provider = "mistral"
+alias = "ministral-3b"
+max_context_length = 262144
+temperature = 0.2
+input_price = 0.1
+output_price = 0.1
+
 [vision_model]
 name = "mistral-medium-latest"
 provider = "mistral"
 alias = "vision"
+max_context_length = 262144
+temperature = 0.2
+input_price = 1.5
+output_price = 7.5
 supports_images = true
+
+[utility_models]
+smart_approve = "deepseek-v4.1-flash"
+title = "mistral-5-nano"
+
+[compaction_model]
+name = "mistral-5-flash"
+provider = "mistral"
+alias = "compaction"
+max_context_length = 1048576
+temperature = 0.2
+input_price = 0.21
+output_price = 0.6
+thinking = "low"
 
 [tools.bash]
 permission = "ask"
@@ -352,6 +437,13 @@ allowlist = [
     "vibe-path:exact:/home/b08x/test_ignore.rb",
     "vibe-path:exact:/home/b08x/test_ignore2.rb",
 ]
+permission = "always"
+
+[tools.context7_query-docs]
+permission = "always"
+
+[tools.connector_web_search_web_search]
+permission = "always"
 
 [[mcp_servers]]
 name = "trackboi"
