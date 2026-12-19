@@ -1,0 +1,38 @@
+[
+    {
+        "input_combination": [
+            {
+                "type": 1,
+                "code": 58,
+                "origin_hash": "d5b41bfbbceaa1237b1f1566ee3c5835"
+            }
+        ],
+        "target_uinput": "keyboard",
+        "output_symbol": "Control_L + Alt_L + space",
+        "mapping_type": "key_macro"
+    },
+    {
+        "input_combination": [
+            {
+                "type": 1,
+                "code": 123,
+                "origin_hash": "d5b41bfbbceaa1237b1f1566ee3c5835"
+            }
+        ],
+        "target_uinput": "keyboard",
+        "output_symbol": "Super_L + minus",
+        "mapping_type": "key_macro"
+    },
+    {
+        "input_combination": [
+            {
+                "type": 1,
+                "code": 122,
+                "origin_hash": "d5b41bfbbceaa1237b1f1566ee3c5835"
+            }
+        ],
+        "target_uinput": "keyboard",
+        "output_symbol": "Super_L + Shift_L + minus",
+        "mapping_type": "key_macro"
+    }
+]
