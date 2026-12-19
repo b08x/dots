@@ -1,0 +1,15 @@
+# Yazi keymap migrated from ~/.config/ranger/rc.conf
+#:schema https://yazi-rs.github.io/schemas/keymap.json
+
+[mgr]
+prepend_keymap = [
+	# Ranger-style preview scrolling
+	{ on = "<A-j>", run = "seek 1",  desc = "Scroll preview down" },
+	{ on = "<A-k>", run = "seek -1", desc = "Scroll preview up" },
+
+	# Note: Built-in Yazi bindings already provide:
+	#   Z -> plugin zoxide
+	#   z -> plugin fzf
+	#   ; / : -> shell --interactive / shell --block --interactive
+	#   m s/p/m/n -> linemode size/permissions/mtime/none
+]

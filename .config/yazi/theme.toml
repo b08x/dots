@@ -1,0 +1,5 @@
+# Yazi theme configuration (uses Yazi built-in icons and adaptive palette)
+#:schema https://yazi-rs.github.io/schemas/theme.json
+
+[mgr]
+border_symbol = "│"

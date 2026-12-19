@@ -1,0 +1,64 @@
+# Yazi configuration migrated from ~/.config/ranger/rc.conf and rifle.conf
+# Schema for Yazi 26.9.1
+#:schema https://yazi-rs.github.io/schemas/yazi.json
+
+[mgr]
+ratio          = [ 0, 3, 4 ]  # Matches ranger column_ratios 3,4 (current + preview)
+sort_by        = "natural"    # Matches ranger sort natural
+sort_sensitive = false        # Matches ranger sort_case_insensitive true
+sort_reverse   = false
+sort_dir_first = true         # Matches ranger sort_directories_first true
+linemode       = "none"
+show_hidden    = true         # Matches ranger show_hidden true
+show_symlink   = true
+scrolloff      = 8            # Matches ranger scroll_offset 8
+mouse_events   = [ "click", "scroll", "drag" ]
+
+[preview]
+wrap            = "yes"       # Matches ranger wrap_plaintext_previews true
+tab_size        = 2
+max_width       = 600
+max_height      = 900
+image_delay     = 30
+image_filter    = "triangle"
+image_quality   = 75
+
+[opener]
+pager = [
+	{ run = "${PAGER:-less} %s", desc = "$PAGER", block = true, for = "unix" },
+]
+html = [
+	{ run = "micro %s", desc = "micro (terminal)", block = true, for = "unix" },
+	{ run = "xdg-open %s1", desc = "Browser (xdg-open)", orphan = true, for = "linux" },
+]
+play = [
+	{ run = "mpv --force-window=yes -- %s", desc = "mpv (window)", orphan = true, for = "unix" },
+	{ run = "mpv --force-window=yes --fs -- %s", desc = "mpv (fullscreen)", orphan = true, for = "unix" },
+	{ run = "mpv --no-video -- %s", desc = "mpv (terminal)", block = true, for = "unix" },
+	{ run = "ffplay -nodisp -autoexit %s1", desc = "ffplay (audio)", block = true, for = "unix" },
+	{ run = "xdg-open %s1", desc = "xdg-open", orphan = true, for = "linux" },
+	{ run = "ffprobe -hide_banner %s1; echo 'Press enter to exit'; read _", desc = "ffprobe info", block = true, for = "unix" },
+]
+pdf = [
+	{ run = "xdg-open %s1", desc = "xdg-open", orphan = true, for = "linux" },
+]
+image = [
+	{ run = "imv -- %s", desc = "imv", orphan = true, for = "linux" },
+	{ run = "xdg-open %s1", desc = "xdg-open", orphan = true, for = "linux" },
+]
+
+[open]
+prepend_rules = [
+	{ url = "*.{html,htm,xhtml}", use = [ "html", "edit", "open", "reveal" ] },
+	{ mime = "application/pdf", use = [ "pdf", "open", "reveal" ] },
+	{ mime = "{audio,video}/*", use = [ "play", "reveal" ] },
+	{ mime = "image/*", use = [ "image", "open", "reveal" ] },
+	{ mime = "text/*", use = [ "edit", "pager", "reveal" ] },
+	{ mime = "application/{json,ndjson,javascript,xml,yaml,x-yaml,toml}", use = [ "edit", "pager", "reveal" ] },
+]
+
+[plugin]
+prepend_previewers = [
+	{ url = "*.{m4a,m4b,aac,ogg,opus,flac,wav,mp3,wma,aiff,alac}", run = "ffplay-preview" },
+	{ mime = "audio/*", run = "ffplay-preview" },
+]
