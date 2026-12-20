@@ -1,0 +1,18 @@
+{
+  "display": {
+    "color": { "keys": "#A98BF0", "title": "#D2601A" },
+    "separator": "  "
+  },
+  "modules": [
+    "break", "break", "break",
+    { "type": "custom", "format": "SYNCOPATED" },
+    "break",
+    { "type": "os", "key": "System ", "format": "{name} {version-id}" },
+    { "type": "kernel", "key": "Kernel ", "format": "{release}" },
+    { "type": "wm", "key": "Session", "format": "{pretty-name} · {protocol-name}" },
+    { "type": "shell", "key": "Shell  ", "format": "{pretty-name}" },
+    "break",
+    { "type": "uptime", "key": "Uptime ", "format": "{days}d {hours}h {minutes}m" },
+    { "type": "memory", "key": "Memory ", "format": "{used} / {total}" }
+  ]
+}
