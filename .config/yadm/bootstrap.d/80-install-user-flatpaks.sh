@@ -12,6 +12,8 @@ source "$YADM_CONFIG_DIR/scripts/syncopated-theme.sh"
 
 : "${SYNCOPATED_STEP:=install-user-flatpaks}"
 
+# shellcheck source=../scripts/user-defaults.sh
+source "$YADM_CONFIG_DIR/scripts/user-defaults.sh" || exit 1
 PACKAGES_FILE=$YADM_CONFIG_DIR/files/user-flatpaks.txt
 declare -a USER_FLATPAKS=()
 if [[ -r $PACKAGES_FILE ]]; then
@@ -31,7 +33,7 @@ fi
 
 ensure_flathub_remote() {
   if ! flatpak remotes --user | grep -q "^flathub"; then
-    if run_item "Flathub remote" flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo; then
+    if run_item "Flathub remote" flatpak remote-add --user --if-not-exists flathub "$FLATHUB_URL"; then
       DID_WORK=1
     else
       return 1

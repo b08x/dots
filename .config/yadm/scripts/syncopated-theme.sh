@@ -335,7 +335,7 @@ detect_desktop() {
     return 0
   fi
 
-  if interactive; then
+  if [[ ${1:-} != --no-prompt ]] && interactive; then
     local choice
     choice=$(choose_selected "Select desktop environment" "shell" "cosmic" "gnome" "sway" "shell") || choice="shell"
     printf '%s\n' "${choice:-shell}"
@@ -346,22 +346,63 @@ detect_desktop() {
   return 0
 }
 
+# Inspect executable names only. Never start an agent or a desktop service.
+workstation_tool() {
+  local name=$1 role=$2 cmd status="· not found"
+  shift 2
+  for cmd in "$@"; do
+    if type -P "$cmd" >/dev/null; then
+      status="✓ $cmd"
+      break
+    fi
+  done
+  if ((compact)); then
+    printf '%s · %s\n  %s\n' "$name" "$role" "$status"
+  else
+    printf '%-19s %-17s %s\n' "$name" "$role" "$status"
+  fi
+}
+
 banner() {
-  local label desktop distro arch info_line
+  local desktop distro label arch cols compact=0 title body compositor=Sway
   label=$(os_label)
   desktop=${SYNCOPATED_DESKTOP:-$(detect_desktop)}
   distro=${SYNCOPATED_DISTRO:-$(detect_distro)}
-  arch=$(uname -m 2>/dev/null || echo "unknown")
-  info_line="$label ($arch) · Desktop: $desktop · Distro: $distro"
-  if have_gum; then
-    gum style --border double --border-foreground "${EMBER[0]}" --foreground "${VIOLET[0]}" \
-      --align center --width 68 --padding "1 2" \
-      "SYNCOPATED" "$info_line" "User configuration"
+  arch=$(uname -m 2>/dev/null || echo unknown)
+  cols=${COLUMNS:-$(tput cols 2>/dev/null || echo 80)}
+  [[ $cols =~ ^[0-9]+$ ]] || cols=80
+  ((cols < 60)) && compact=1
+  if [[ $desktop == sway* ]] && { [[ $desktop == swayfx ]] || rpm -q swayfx &>/dev/null; }; then
+    compositor=SwayFX
+  fi
+
+  local accent="" reset=""
+  if [[ -t 1 && -z ${NO_COLOR:-} ]] && have_gum && ((cols >= 40)); then
+    accent=$(fg "${VIOLET_LIGHT[@]}")
+    reset=$'\e[0m'
+  fi
+  title="SYNCOPATED  /  User configuration"
+  body=$(
+    printf '%s · %s\n' "$label" "$arch"
+    printf 'Desktop: %s · Distro: %s\n' "$desktop" "$distro"
+    printf '\n%s01  Agents%s  /  commands on PATH\n' "$accent" "$reset"
+    workstation_tool Hermes-Agent Orchestrator hermes hermes-agent
+    workstation_tool Mistral-Vibe-CLI Coding vibe mistral-vibe
+    workstation_tool Antigravity Development agy antigravity
+    printf '\n%s02  Desktop%s  /  commands on PATH\n' "$accent" "$reset"
+    if [[ $desktop == sway* ]]; then
+      workstation_tool "$compositor" Compositor sway swayfx
+    fi
+    workstation_tool Handy Dictation handy
+    workstation_tool Eww Widgets eww
+  )
+  if have_gum && ((cols >= 40)); then
+    local width=$((cols < 66 ? cols - 2 : 64))
+    gum style --bold --foreground "${EMBER[0]}" --padding '0 2' -- "$title"
+    gum style --border rounded --border-foreground "${VIOLET_LIGHT[0]}" \
+      --width "$width" --padding '0 1' -- "$body"
   else
-    printf '%s\n' \
-      "============================================================" \
-      "  SYNCOPATED  |  $info_line  |  User configuration" \
-      "============================================================"
+    printf '%s\n%s\n' "$title" "$body"
   fi
 }
 
@@ -415,8 +456,19 @@ splash() {
 
 # draw_steps : print STEPS with the state recorded in STEP_STATE.
 draw_steps() {
-  local step state icon lines=()
+  local step state icon lines=() phase previous=""
   for step in "${STEPS[@]}"; do
+    case $step in
+      preflight|shell|decrypt|alternates) phase="Dotfiles" ;;
+      ansible-pull|sudoers) phase="Workstation" ;;
+      zsh|ruby|uv_tool_installer|cargo_crate_installer) phase="Development" ;;
+      install-user-flatpaks|vs_code_extension_installer|obsidian-flatpak-setup) phase="Desktop" ;;
+      *) phase="" ;;
+    esac
+    if [[ -n $phase && $phase != "$previous" ]]; then
+      lines+=("── $phase")
+    fi
+    previous=$phase
     state=${STEP_STATE[$step]:-pending}
     case $state in
       ok) icon='✓' ;;
@@ -529,6 +581,10 @@ step_label() {
   name=${name%.sh}
   name=${name#[0-9][0-9]-}
   case $name in
+    uv_tool_installer) printf 'uv tools\n'; return 0 ;;
+    cargo_crate_installer) printf 'Cargo crates\n'; return 0 ;;
+    vs_code_extension_installer) printf 'VS Code extensions\n'; return 0 ;;
+    obsidian-flatpak-setup) printf 'Obsidian vault\n'; return 0 ;;
     ansible-pull) printf 'Ansible Pull\n'; return 0 ;;
   esac
   name=${name//[-_]/ }

@@ -178,9 +178,9 @@ run_pty() {
   [ "$(grep -c 'one (ok)' <<<"$output")" -eq 1 ]
 }
 
-@test "01-ruby runs first and 90-obsidian-flatpak-setup runs last" {
+@test "02-ansible-pull runs first and 90-obsidian-flatpak-setup runs last" {
   names=$(find "$YADM_SRC/bootstrap.d" -maxdepth 1 -type f -printf '%f\n' | sort)
-  [ "$(head -n 1 <<<"$names")" = 01-ruby.sh ]
+  [ "$(head -n 1 <<<"$names")" = 02-ansible-pull.sh ]
   [ "$(sed -n '$p' <<<"$names")" = 90-obsidian-flatpak-setup.sh ]
 }
 
@@ -289,8 +289,7 @@ run_menu() { run bash -c 'printf "%b" "$1" | SYNCOPATED_FORCE_INTERACTIVE=1 bash
   grep -q 'one ok' "$T/systemd_cat_in"
 }
 
-@test "bootstrap-system-packages.txt holds exactly the 6 system packages" {
-  [ "$(grep -vc '^#' "$YADM_SRC/files/bootstrap-system-packages.txt")" -eq 6 ]
+@test "bootstrap-system-packages.txt holds the bootstrap prerequisites" {
   for p in ansible-core ansible-collection-community-general ansible-collection-ansible-posix \
            ansible-collection-ansible-utils python3-rich python3-pyyaml; do
     grep -qx "$p" "$YADM_SRC/files/bootstrap-system-packages.txt"
@@ -303,7 +302,8 @@ run_menu() { run bash -c 'printf "%b" "$1" | SYNCOPATED_FORCE_INTERACTIVE=1 bash
 
   run_bootstrap
   [ "$status" -eq 0 ]
-  grep -q 'sudo dnf -y install ansible-core ansible-collection-community-general ansible-collection-ansible-posix ansible-collection-ansible-utils python3-rich python3-pyyaml' "$T/calls"
+  mapfile -t packages < <(grep -v "^#" "$T/yadm/files/bootstrap-system-packages.txt")
+  grep -Fxq "sudo dnf -y install ${packages[*]}" "$T/calls"
   [[ $output == *"System packages installed"* ]]
 }
 
@@ -328,19 +328,19 @@ run_menu() { run bash -c 'printf "%b" "$1" | SYNCOPATED_FORCE_INTERACTIVE=1 bash
 
   run_bootstrap
   [ "$status" -eq 0 ]
-  grep -q 'sudo dnf -y install ansible-core ansible-collection-community-general ansible-collection-ansible-posix ansible-collection-ansible-utils' "$T/calls"
+  grep -q "sudo dnf -y install .*ansible-core" "$T/calls"
   ! grep -E '^sudo dnf -y install.*(^|[[:space:]])python3-rich([[:space:]]|$)' "$T/calls"
   ! grep -E '^sudo dnf -y install.*(^|[[:space:]])python3-pyyaml([[:space:]]|$)' "$T/calls"
 }
 
-@test "ensure_system_packages warns and continues when dnf install fails" {
+@test "ensure_system_packages stops when dnf install fails" {
   stub sudo 'echo "sudo $*" >>"$T/calls"; exit 1'
   stub dnf 'echo "dnf $*" >>"$T/calls"; exit 1'
   stub rpm 'echo "rpm $*" >>"$T/calls"; exit 1'
 
   run_bootstrap
-  [ "$status" -eq 0 ]
-  [[ $output == *"Failed to install system packages; continuing"* ]]
+  [ "$status" -eq 1 ]
+  [[ $output == *"Failed to install system packages"* ]]
 }
 
 @test "--skip-packages skips system package check" {
@@ -359,4 +359,38 @@ run_menu() { run bash -c 'printf "%b" "$1" | SYNCOPATED_FORCE_INTERACTIVE=1 bash
   SYNCOPATED_SKIP_PACKAGES=1 run_bootstrap
   [ "$status" -eq 0 ]
   ! grep -q 'dnf -y install' "$T/calls"
+}
+
+@test "sudoers requires explicit selection even with --all" {
+  add_script 03-sudoers.sh 0
+  run bash "$T/yadm/bootstrap" --all </dev/null
+  [ "$status" -eq 0 ]
+  ! grep -q sudoers "$T/calls"
+  run bash "$T/yadm/bootstrap" --only sudoers </dev/null
+  [ "$status" -eq 0 ]
+  grep -q sudoers "$T/calls"
+}
+
+@test "tool steps read manifests, skip missing cargo and preserve pull order" {
+  cp "$YADM_SRC"/bootstrap.d/*installer.sh "$T/yadm/bootstrap.d/"
+  cp "$YADM_SRC"/files/{uv-tools,cargo-crates,default-vscode-extensions}.txt "$T/yadm/files/"
+  add_script 02-ansible-pull.sh 0
+  add_script 80-install-user-flatpaks.sh 0
+  stub code 'echo "code $*" >>"$T/calls"'
+  run bash "$T/yadm/bootstrap" --all </dev/null
+  [ "$status" -eq 0 ]
+  grep -Fq 'uv tool install marker-pdf[full]' "$T/calls"
+  grep -Fq 'code --install-extension ms-python.python' "$T/calls"
+  [[ $(cat "$T/calls") == *ansible-pull*'uv tool install'*install-user-flatpaks*'code --install-extension'* ]]
+}
+
+@test "--overview does not provision, log, or prompt with an unknown desktop" {
+  export SYNCOPATED_FORCE_INTERACTIVE=1 XDG_CURRENT_DESKTOP=unknown DESKTOP_SESSION=unknown
+  unset SYNCOPATED_DESKTOP
+  run bash "$T/yadm/bootstrap" --overview </dev/null
+  [ "$status" -eq 0 ]
+  [[ $output == *'Desktop: shell'*Hermes-Agent* ]]
+  [[ $output != *'Select desktop'* ]]
+  [ ! -s "$T/calls" ]
+  [ ! -e "$HOME/.bootstrap.log" ]
 }

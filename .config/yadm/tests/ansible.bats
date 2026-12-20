@@ -174,9 +174,9 @@ run_pull() { run bash "$T/yadm/bootstrap.d/02-ansible-pull.sh" </dev/null; }
 }
 
 @test "ansible-runner passes --extra-vars when extra_vars is provided" {
-  run bash -c 'source "$1"; run_ansible_tags "test" "common" 0 "desktop_ui_environment=gnome"' _ "$T/yadm/scripts/ansible-runner.sh"
+  run bash -c 'source "$1"; run_ansible_tags "test" "common" 0 "desktop_environment=gnome"' _ "$T/yadm/scripts/ansible-runner.sh"
   [ "$status" -eq 0 ]
-  grep -q -- "--extra-vars desktop_ui_environment=gnome --tags common local.yml" "$T/calls"
+  grep -q -- "--extra-vars desktop_environment=gnome --tags common local.yml" "$T/calls"
 }
 
 @test "ansible-runner respects SYNCOPATED_ANSIBLE_EXTRA_VARS override" {
@@ -208,7 +208,7 @@ run_pull() { run bash "$T/yadm/bootstrap.d/02-ansible-pull.sh" </dev/null; }
   run_pull
   [ "$status" -eq 0 ]
   grep -q -- "--ask-become-pass --url" "$T/calls"
-  grep -q -- "--extra-vars desktop_ui_environment=gnome" "$T/calls"
+  grep -q -- "--extra-vars desktop_environment=gnome" "$T/calls"
   grep -q "local.yml" "$T/calls"
   ! grep -q -- "--tags" "$T/calls"
   [[ $(grep -c '^ansible-pull ' "$T/calls") -eq 1 ]]
@@ -239,12 +239,12 @@ run_pull() { run bash "$T/yadm/bootstrap.d/02-ansible-pull.sh" </dev/null; }
   grep -q -- "--tags common,networking local.yml" "$T/calls"
 }
 
-@test "ansible-pull passes desktop_ui_environment from SYNCOPATED_DESKTOP_UI_ENVIRONMENT" {
+@test "ansible-pull passes desktop_environment from SYNCOPATED_DESKTOP_UI_ENVIRONMENT" {
   export SYNCOPATED_GPU_DETECTED=1 SYNCOPATED_KVM_DETECTED=1 SYNCOPATED_DESKTOP=gnome
   export SYNCOPATED_DESKTOP_UI_ENVIRONMENT=cosmic
   run_pull
   [ "$status" -eq 0 ]
-  grep -q -- "--extra-vars desktop_ui_environment=cosmic" "$T/calls"
+  grep -q -- "--extra-vars desktop_environment=cosmic" "$T/calls"
   grep -q "local.yml" "$T/calls"
   ! grep -q -- "--tags" "$T/calls"
 }
@@ -359,4 +359,12 @@ run_pull() { run bash "$T/yadm/bootstrap.d/02-ansible-pull.sh" </dev/null; }
   run_pull
   [ "$status" -eq 0 ]
   [ ! -e "$SYNCOPATED_ANSIBLE_PULL_FIRSTBOOT_MARKER" ]
+}
+
+@test "rejects invalid desktop overrides before starting the pull" {
+  export SYNCOPATED_DESKTOP_UI_ENVIRONMENT='sway other=value'
+  run_pull
+  [ "$status" -eq 1 ]
+  [[ $output == *"Unsupported desktop"* ]]
+  ! grep -q '^ansible-pull ' "$T/calls"
 }

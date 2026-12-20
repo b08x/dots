@@ -31,10 +31,8 @@ if [[ -z ${SYNCOPATED_THEME_LOADED:-} ]]; then
 fi
 
 # Default configuration parameters (can be overridden via environment variables)
-PLAYBOOK_URL=${SYNCOPATED_ANSIBLE_PULL_URL-https://gitlab.com/syncopatedX/workstation.git}
-PLAYBOOK=${SYNCOPATED_ANSIBLE_PULL_PLAYBOOK:-local.yml}
-CHECKOUT=${SYNCOPATED_ANSIBLE_PULL_CHECKOUT:-${XDG_CACHE_HOME:-$HOME/.cache}/syncopated/ansible-pull}
-BRANCH=${SYNCOPATED_ANSIBLE_PULL_BRANCH:-development}
+# shellcheck source=pull-defaults.sh
+source "$SCRIPT_DIR/pull-defaults.sh" || return 1
 LOCAL_HOSTNAME=${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}
 INVENTORY=${SYNCOPATED_ANSIBLE_PULL_INVENTORY:-"${LOCAL_HOSTNAME},"}
 

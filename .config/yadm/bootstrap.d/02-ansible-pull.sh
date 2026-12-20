@@ -38,18 +38,8 @@ fi
 export SYNCOPATED_TERMINAL
 
 main() {
-  # --- firstboot marker (parity hinge) ---------------------------------------
-  # The workstation ansible pull writes ~/.initial-firstboot (the primary
-  # workstation user's home; root:root 0644, world-readable) after a full
-  # convergence run (roles/user in the workstation repo is its single
-  # writer). When the marker exists, this machine has already been converged
-  # through the same pull — ISO-installed machines skip this step, vanilla
-  # installs run the pull exactly once. The check is a PLAIN test -f: the
-  # marker lives in the user's home precisely so no sudo is needed to see it
-  # (root's $HOME and /root are 0550 root:root on stock installs, unstat-able
-  # by the non-root console user). SYNCOPATED_ANSIBLE_PULL_FORCE re-converges
-  # by name regardless of the marker. This step never writes the marker
-  # itself; the pull below is what needs sudo (needs-sudo header).
+  # Honor an external firstboot marker. A normal pull may run again on
+  # subsequent bootstraps. Only the pull itself requires sudo.
   local firstboot_marker="${SYNCOPATED_ANSIBLE_PULL_FIRSTBOOT_MARKER:-${HOME:-/home/$(id -un)}/.initial-firstboot}"
   local force="${SYNCOPATED_ANSIBLE_PULL_FORCE:-}"
   if [[ -z $force ]] || [[ $force != 1 && $force != yes && $force != true ]]; then
@@ -79,25 +69,23 @@ main() {
   fi
   [[ -z $desktop_env ]] && desktop_env="$default_de"
 
-  local graphical=1
-  if [[ $desktop_env == "none" || $desktop_env == "shell" ]]; then
-    graphical=0
-  fi
-
-  # --- extra vars ------------------------------------------------------------
   local extra_vars=""
-  if [[ $graphical -eq 1 ]]; then
-    extra_vars="desktop_ui_environment=$desktop_env"
-  fi
+  case $desktop_env in
+    cosmic|gnome|sway)
+      extra_vars="desktop_environment=$desktop_env"
+      info "Converging workstation (desktop: $desktop_env)"
+      ;;
+    none|shell)
+      info "Converging workstation (headless: $desktop_env)"
+      ;;
+    *)
+      err "Unsupported desktop: $desktop_env"
+      return "$RC_FAILED"
+      ;;
+  esac
 
   # Optional tag override via environment variable
   local tags_csv="${SYNCOPATED_ANSIBLE_TAGS:-}"
-
-  if ((graphical)); then
-    info "Converging workstation (desktop: $desktop_env)"
-  else
-    info "Converging workstation (headless: $desktop_env)"
-  fi
 
   # -K: single privileged pull (--ask-become-pass) for the whole convergence
   run_ansible_playbook "ansible-pull" 1 "$extra_vars" "$tags_csv"

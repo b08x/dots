@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # bootstrap: needs-sudo
-# 01-ruby.sh: configure Ruby environment and install default gems.
+# 20-ruby.sh: configure Ruby environment and install default gems.
 #
 # Allows choosing between system Ruby and rbenv-installed Ruby for global.
 # Defaults to system Ruby when Ruby >= 4.0.0 is available, setting rbenv global
@@ -21,30 +21,18 @@ set -uo pipefail
 YADM_CONFIG_DIR=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/..
 # shellcheck source=../scripts/syncopated-theme.sh
 source "$YADM_CONFIG_DIR/scripts/syncopated-theme.sh"
+# shellcheck source=scripts/bootstrap-defaults.sh
+source "$YADM_CONFIG_DIR/scripts/bootstrap-defaults.sh" || exit 1
 
 : "${SYNCOPATED_STEP:=ruby}"
 
-RUBY_VERSION_WANTED=4.0.4
+# shellcheck source=../scripts/user-defaults.sh
+source "$YADM_CONFIG_DIR/scripts/user-defaults.sh" || exit 1
 PACKAGES_FILE=$YADM_CONFIG_DIR/files/default-gems.txt
 SYSTEM_PACKAGES_FILE=$YADM_CONFIG_DIR/files/ruby-system-packages.txt
 RBENV_ROOT=${RBENV_ROOT:-$HOME/.rbenv}
 RUBY_TMPDIR=${RUBY_TMPDIR:-$RBENV_ROOT/tmp}
 export RUBY_CONFIGURE_OPTS=${RUBY_CONFIGURE_OPTS:---with-openssl-dir=/usr}
-
-DEFAULT_SYSTEM_DEPS=(
-  openssl-devel
-  ruby-devel
-  ruby-build-all
-  ruby-build-rbenv
-  libtree-sitter-bash-devel
-  libtree-sitter-devel
-  libtree-sitter-javascript-devel
-  libtree-sitter-json-devel
-  libtree-sitter-python-devel
-  libtree-sitter-ruby-devel
-  libtree-sitter-toml-devel
-  libtree-sitter-yaml-devel
-)
 
 DID_WORK=0
 FAILED=0
@@ -132,7 +120,7 @@ ensure_system_deps() {
     return 0
   fi
 
-  if ! command -v dnf >/dev/null 2>&1; then
+  if ! command -v "$DNF" >/dev/null 2>&1; then
     return 0
   fi
 
@@ -140,7 +128,8 @@ ensure_system_deps() {
   if [[ -r $SYSTEM_PACKAGES_FILE ]]; then
     mapfile -t all_deps < <(sed -e 's/#.*//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' "$SYSTEM_PACKAGES_FILE" | grep -v '^$')
   else
-    all_deps=("${DEFAULT_SYSTEM_DEPS[@]}")
+    err "Cannot read $SYSTEM_PACKAGES_FILE"
+    return "$RC_FAILED"
   fi
 
   if ((${#all_deps[@]} == 0)); then
@@ -153,7 +142,7 @@ ensure_system_deps() {
       if ! rpm -q "$pkg" >/dev/null 2>&1; then
         missing+=("$pkg")
       fi
-    elif ! dnf list --installed "$pkg" >/dev/null 2>&1; then
+    elif ! "$DNF" list --installed "$pkg" >/dev/null 2>&1; then
       missing+=("$pkg")
     fi
   done
@@ -164,7 +153,7 @@ ensure_system_deps() {
   fi
 
   info "Installing missing system dependencies: ${missing[*]}"
-  if run_item "Ruby system dependencies" sudo dnf install -y "${missing[@]}"; then
+  if run_item "Ruby system dependencies" sudo "$DNF" install -y "${missing[@]}"; then
     DID_WORK=1
     return 0
   else

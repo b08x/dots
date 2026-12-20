@@ -74,7 +74,8 @@ teardown() { cleanup_env; }
   chmod +x "$T/bin/gum"
   run bash -c 'source "$1"; STEPS=(shell); STEP_STATE[shell]=skipped; draw_steps' _ "$YADM_SRC/scripts/syncopated-theme.sh"
   [ "$status" -eq 0 ]
-  [ "${lines[-2]}" = "--" ]
+  [ "${lines[-3]}" = "--" ]
+  [ "${lines[-2]}" = "── Dotfiles" ]
   [ "${lines[-1]}" = "- shell (skipped)" ]
 }
 
@@ -96,7 +97,7 @@ teardown() { cleanup_env; }
 }
 
 @test "step_label turns step names into readable labels" {
-  run bash -c 'source "$1"; step_label 01-ruby.sh; step_label preflight; step_label bootstrap.d/80-install-user-flatpaks.sh; step_label ruby; step_label 02-ansible-pull.sh; step_label 03-zsh.sh; step_label ansible-pull' _ "$YADM_SRC/scripts/syncopated-theme.sh"
+  run bash -c 'source "$1"; step_label 20-ruby.sh; step_label preflight; step_label bootstrap.d/80-install-user-flatpaks.sh; step_label ruby; step_label 02-ansible-pull.sh; step_label 10-zsh.sh; step_label ansible-pull' _ "$YADM_SRC/scripts/syncopated-theme.sh"
   [ "$status" -eq 0 ]
   [ "${lines[0]}" = "Ruby" ]
   [ "${lines[1]}" = "Preflight" ]
@@ -285,3 +286,27 @@ else exit 0; fi'
   grep -q 'gum spin --show-output=false --title Running -- sleep 0' "$T/calls"
 }
 
+
+@test "overview distinguishes SwayFX and lists agent commands without launching them" {
+  stub rpm '[[ "$*" == "-q swayfx" ]]'
+  for cmd in hermes vibe agy sway handy eww; do
+    stub "$cmd" 'echo launched >>"$T/calls"'
+  done
+  SYNCOPATED_DESKTOP=sway COLUMNS=80 run bash -c 'source "$1"; banner' _ "$YADM_SRC/scripts/syncopated-theme.sh"
+  [ "$status" -eq 0 ]
+  [[ $output == *Hermes-Agent*Orchestrator*'✓ hermes'*Mistral-Vibe-CLI*'✓ vibe'*Antigravity*'✓ agy'* ]]
+  [[ $output == *SwayFX*'✓ sway'*Handy*'✓ handy'*Eww*'✓ eww'* ]]
+  [ ! -s "$T/calls" ]
+}
+
+@test "narrow plain overview reports missing commands without assuming SwayFX" {
+  SYNCOPATED_DESKTOP=sway COLUMNS=38 run bash -c 'source "$1"; banner' _ "$YADM_SRC/scripts/syncopated-theme.sh"
+  [ "$status" -eq 0 ]
+  [[ $output == *'Sway · Compositor'*'not found'* ]]
+  [[ $output != *SwayFX* && $output != *$'\e'* ]]
+}
+
+@test "step panel groups the workstation phases in execution order" {
+  run bash -c 'source "$1"; STEPS=(preflight ansible-pull ruby install-user-flatpaks); draw_steps' _ "$YADM_SRC/scripts/syncopated-theme.sh"
+  [[ $output == *Dotfiles*preflight*Workstation*ansible-pull*Development*ruby*Desktop*install-user-flatpaks* ]]
+}

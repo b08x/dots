@@ -7,6 +7,7 @@ YADM_SRC=$(cd "$BATS_TEST_DIRNAME/.." && pwd)
 make_env() {
   ORIG_PATH=$PATH
   T=$(mktemp -d)
+  export XDG_DATA_HOME=$T/home/.local/share
   export T HOME=$T/home USER=tester XDG_CACHE_HOME=$T/home/.cache
   mkdir -p "$HOME" "$T/bin" "$T/yadm/scripts" "$T/yadm/bootstrap.d"
   local tool path
@@ -17,6 +18,7 @@ make_env() {
   export SYNCOPATED_NO_ANIM=1
   : >"$T/calls"
   cp "$YADM_SRC/scripts/syncopated-theme.sh" "$YADM_SRC/scripts/gum-helpers.sh" "$T/yadm/scripts/"
+  cp "$YADM_SRC/scripts/"*defaults.sh "$T/yadm/scripts/"
   if [[ -f "$YADM_SRC/scripts/ansible-runner.sh" ]]; then
     cp "$YADM_SRC/scripts/ansible-runner.sh" "$T/yadm/scripts/"
   fi

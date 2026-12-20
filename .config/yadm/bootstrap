@@ -3,13 +3,13 @@
 # YADM Master Bootstrap Orchestrator (Syncopated user configuration)
 #
 # Runs the preflight, shell, decrypt and alternates steps, then every
-# executable script in bootstrap.d/ in name order: 01-ruby first,
+# executable script in bootstrap.d/ in name order: 02-ansible-pull first,
 # 90-obsidian-flatpak-setup last. A bootstrap.d script returns 0 (ok),
 # 1 (failed) or 2 (skipped). A failed step offers retry / skip / abort when
 # stdin and stdout are terminals; otherwise it is recorded and bootstrap goes on.
 #
 # On a terminal, a multi-select menu picks which steps run (all start
-# selected). Usage: bootstrap [--all | --only STEP[,STEP...]]
+# selected). Usage: bootstrap [--overview | --all | --only STEP[,STEP...]]
 #   --all   run every step without the menu
 #   --only  run just the named steps (names as in the step list)
 #
@@ -23,28 +23,18 @@ set -uo pipefail
 
 YADM_CONFIG_DIR=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
 source "$YADM_CONFIG_DIR/scripts/syncopated-theme.sh"
+# shellcheck source=scripts/bootstrap-defaults.sh
+source "$YADM_CONFIG_DIR/scripts/bootstrap-defaults.sh" || exit 1
 
 HOSTNAME="$(hostnamectl --static 2>/dev/null || hostname)"
 export HOSTNAME
+export PATH="$PATH:$HOME/.local/bin:$HOME/.cargo/bin"
 
 RC_ABORT=3 # internal: the user aborted inside a step
 BOOTSTRAP_D_DIR=$YADM_CONFIG_DIR/bootstrap.d
 LOG_FILE=${HOME}/.bootstrap.log
 USER_NAME=${USER:-$(id -un)}
 SYSTEM_PACKAGES_FILE=$YADM_CONFIG_DIR/files/bootstrap-system-packages.txt
-
-DEFAULT_SYSTEM_PACKAGES=(
-  ansible-collection-ansible-posix
-  ansible-collection-ansible-utils
-  ansible-collection-community-general
-  ansible-core
-  fd-find
-  pinentry-tty
-  python3-pyyaml
-  python3-rich
-  uv
-  zsh
-)
 
 declare -A STEP_CMD=()
 declare -A STEP_LABEL=()
@@ -79,13 +69,18 @@ interactive() {
 }
 
 usage() {
-  printf 'Usage: bootstrap [--all | --skip-packages | --only STEP[,STEP...]]\n' >&2
+  printf 'Usage: bootstrap [--overview | --all | --skip-packages | --only STEP[,STEP...]]\n' >&2
 }
 
 parse_args() {
   local list
   while (($#)); do
     case $1 in
+      --overview)
+        SYNCOPATED_DESKTOP=$(detect_desktop --no-prompt)
+        banner
+        exit $?
+        ;;
       --all) OPT_ALL=1 ;;
       --skip-packages) OPT_SKIP_PACKAGES=1 ;;
       --only)
@@ -115,7 +110,7 @@ parse_args() {
 ensure_gum() {
   have_gum && return 0
   info "Installing gum (TUI toolkit) with dnf"
-  if command -v dnf >/dev/null 2>&1 && sudo dnf install -y gum && have_gum; then
+  if command -v "$DNF" >/dev/null 2>&1 && sudo "$DNF" install -y "$GUM_PACKAGE" && have_gum; then
     ok "gum installed: $(gum --version)"
   else
     warn "gum is not available; continuing with plain output. Install it from https://github.com/charmbracelet/gum"
@@ -126,13 +121,14 @@ ensure_gum() {
 ensure_system_packages() {
   ((OPT_SKIP_PACKAGES)) && return 0
   [[ "${SYNCOPATED_SKIP_PACKAGES:-}" =~ ^(1|true|yes)$ ]] && return 0
-  command -v dnf >/dev/null 2>&1 || return 0
+  command -v "$DNF" >/dev/null 2>&1 || return 0
 
   local all_pkgs=()
   if [[ -r $SYSTEM_PACKAGES_FILE ]]; then
     mapfile -t all_pkgs < <(sed -e 's/#.*//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' "$SYSTEM_PACKAGES_FILE" | grep -v '^$')
   else
-    all_pkgs=("${DEFAULT_SYSTEM_PACKAGES[@]}")
+    err "Cannot read $SYSTEM_PACKAGES_FILE"
+    return "$RC_FAILED"
   fi
 
   ((${#all_pkgs[@]} == 0)) && return 0
@@ -143,7 +139,7 @@ ensure_system_packages() {
       if ! rpm -q "$pkg" >/dev/null 2>&1; then
         missing+=("$pkg")
       fi
-    elif ! dnf list --installed "$pkg" >/dev/null 2>&1; then
+    elif ! "$DNF" list --installed "$pkg" >/dev/null 2>&1; then
       missing+=("$pkg")
     fi
   done
@@ -155,17 +151,17 @@ ensure_system_packages() {
   info "Installing missing system packages with dnf: ${missing[*]}"
   local rc=0
   if have_systemd_cat; then
-    sudo dnf -y install "${missing[@]}" 2>&1 | tee >(systemd_cat_log info)
+    sudo "$DNF" -y install "${missing[@]}" 2>&1 | tee >(systemd_cat_log info)
     rc=${PIPESTATUS[0]}
   else
-    sudo dnf -y install "${missing[@]}"
+    sudo "$DNF" -y install "${missing[@]}"
     rc=$?
   fi
 
   if ((rc == 0)); then
     ok "System packages installed"
   else
-    warn "Failed to install system packages; continuing"
+    warn "Failed to install system packages"
   fi
   return "$rc"
 }
@@ -281,10 +277,10 @@ step_alternates() {
     info "j2 not found; installing jinjanator with uv"
     local uv_rc=0
     if have_systemd_cat; then
-      uv tool install jinjanator 2>&1 | tee >(systemd_cat_log info)
+      uv tool install "$TEMPLATE_PACKAGE" 2>&1 | tee >(systemd_cat_log info)
       uv_rc=${PIPESTATUS[0]}
     else
-      uv tool install jinjanator
+      uv tool install "$TEMPLATE_PACKAGE"
       uv_rc=$?
     fi
     ((uv_rc == 0)) || return "$RC_FAILED"
@@ -304,7 +300,7 @@ step_alternates() {
 
 # --- runner ------------------------------------------------------------------
 
-# step_title SCRIPT : bootstrap.d/03-zsh.sh -> zsh
+# step_title SCRIPT : bootstrap.d/10-zsh.sh -> zsh
 step_title() {
   local name
   name=$(basename "$1" .sh)
@@ -324,6 +320,10 @@ discover_scripts() {
     return 0
   }
   while IFS= read -r script; do
+    # Privilege policy changes require an explicit --only sudoers.
+    if [[ $script == */03-sudoers.sh && " ${OPT_ONLY[*]} " != *" sudoers "* ]]; then
+      continue
+    fi
     if [[ -x $script ]]; then
       register_step "$(step_title "$script")" "$script"
     else
@@ -484,7 +484,7 @@ main() {
   validate_only
 
   ensure_gum
-  ensure_system_packages
+  ensure_system_packages || exit "$RC_FAILED"
   splash
   banner
   show_steps
@@ -501,8 +501,12 @@ main() {
     sudo -v || warn "sudo authentication failed; steps that need it may fail"
   fi
 
-  local step
+  local step current=0
   for step in "${SELECTED[@]}"; do
+    current=$((current + 1))
+    if [[ -t 1 ]]; then
+      style "${VIOLET_LIGHT[0]}" "▶  $current / ${#SELECTED[@]}  ·  ${STEP_LABEL[$step]}"
+    fi
     run_step "$step"
   done
   finish

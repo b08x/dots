@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 03-zsh.sh: install oh-my-zsh and zoxide for the current user.
+# 10-zsh.sh: install oh-my-zsh and zoxide for the current user.
 #
 # Skips each part that is already installed. Exits 0 when something was
 # installed, 2 when everything was already present, 1 on any failure.
@@ -14,9 +14,8 @@ source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../scripts/syncopated-th
 
 : "${SYNCOPATED_STEP:=zsh}"
 
-OMZ_URL=https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh
-ZOXIDE_URL=https://raw.githubusercontent.com/ajeetdsouza/zoxide/main/install.sh
-SYSTEM_OMZ=${SYNCOPATED_SYSTEM_OMZ:-/usr/share/oh-my-zsh}
+# shellcheck source=../scripts/user-defaults.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../scripts/user-defaults.sh" || exit 1
 
 # download URL : download an installer to a temp file and print its path.
 download() {
