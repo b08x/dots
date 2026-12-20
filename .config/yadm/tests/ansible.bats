@@ -9,6 +9,10 @@ setup() {
 
   stub gum 'echo "gum $*" >>"$T/calls"
 if [[ "$1" == "choose" ]]; then
+  if [[ $3 == "Select Ansible branch" && -n ${TEST_BRANCH:-} ]]; then
+    echo "$TEST_BRANCH"
+    exit 0
+  fi
   while [[ $# -gt 0 ]]; do
     if [[ "$1" == "--selected" ]]; then
       shift
@@ -22,6 +26,9 @@ exit 0'
   # git stub: logs the call; a successful `clone` creates the target checkout
   # (.git marker) so a second run takes the pull --ff-only path.
   stub git 'echo "git $*" >>"$T/calls"
+if [[ "$*" == *ls-remote* ]]; then printf "aaa refs/heads/topic/test\nbbb refs/heads/development\n"; fi
+if [[ "$*" == *--show-current* ]]; then echo development; fi
+if [[ "$*" == *" switch "* ]]; then exit "${SWITCH_RC:-0}"; fi
 last=""; for a in "$@"; do last=$a; done
 for a in "$@"; do [[ $a == clone ]] && mkdir -p "$last/.git"; done
 exit "${GIT_RC:-0}"'
@@ -470,4 +477,26 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   [[ $output == *"Unsupported desktop"* ]]
   ! grep -q '^ansible-playbook ' "$T/calls"
   ! grep -q '^git ' "$T/calls"
+}
+
+@test "interactive branch selection applies to clone and cached checkout" {
+  export SYNCOPATED_FORCE_INTERACTIVE=1 TEST_BRANCH=topic/test
+  run_pull
+  [ "$status" -eq 0 ]
+  grep -Fq 'Select Ansible branch --selected development -- development topic/test' "$T/calls"
+  grep -Fq 'git clone --branch topic/test ' "$T/calls"
+  run_pull
+  [ "$status" -eq 0 ]
+  grep -Fq "git -C $(co) switch -- topic/test" "$T/calls"
+  grep -Fq "git -C $(co) pull --ff-only origin topic/test" "$T/calls"
+}
+
+@test "explicit branch bypasses prompt and failed switch prevents convergence" {
+  mkdir -p "$(co)/.git"
+  export SYNCOPATED_FORCE_INTERACTIVE=1 SYNCOPATED_ANSIBLE_BRANCH=topic/test SWITCH_RC=1
+  run_pull
+  [ "$status" -eq 1 ]
+  ! grep -q 'Select Ansible branch' "$T/calls"
+  grep -Fq 'switch -- topic/test' "$T/calls"
+  ! grep -q '^ansible-playbook ' "$T/calls"
 }

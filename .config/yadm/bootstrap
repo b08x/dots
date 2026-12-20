@@ -8,8 +8,10 @@
 # 1 (failed) or 2 (skipped). A failed step offers retry / skip / abort when
 # stdin and stdout are terminals; otherwise it is recorded and bootstrap goes on.
 #
-# On a terminal, a multi-select menu picks which steps run (all start
-# selected). Usage: bootstrap [--overview | --all | --only STEP[,STEP...]]
+# On UTF-8 terminals at least 64x24, choose a palette and run all or
+# selected steps. Use arrows or j/k, Space to toggle, Enter to accept,
+# Esc to go back. Smaller terminals retain the original menu.
+# Usage: bootstrap [--overview | --all | --only STEP[,STEP...]]
 #   --all   run every step without the menu
 #   --only  run just the named steps (names as in the step list)
 #
@@ -25,6 +27,8 @@ YADM_CONFIG_DIR=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
 source "$YADM_CONFIG_DIR/scripts/syncopated-theme.sh"
 # shellcheck source=scripts/bootstrap-defaults.sh
 source "$YADM_CONFIG_DIR/scripts/bootstrap-defaults.sh" || exit 1
+
+source "$YADM_CONFIG_DIR/scripts/bootstrap-ui.sh" || exit 1
 
 HOSTNAME="$(hostnamectl --static 2>/dev/null || hostname)"
 export HOSTNAME
@@ -51,6 +55,7 @@ OPT_SKIP_PACKAGES=0
 
 restore_terminal() {
   [[ -t 1 ]] || return 0
+  ui_leave
   stty echo 2>/dev/null
   tput sgr0 2>/dev/null
   tput cnorm 2>/dev/null
@@ -136,6 +141,20 @@ ensure_gum() {
   return 0
 }
 
+probe_packages() {
+  local pkg
+  for pkg in "$@"; do
+    if command -v rpm >/dev/null 2>&1; then
+      if ! rpm -q "$pkg" >/dev/null 2>&1; then
+        printf 'missing %s\n' "$pkg"
+      fi
+    elif ! "$DNF" list --installed "$pkg" >/dev/null 2>&1; then
+      printf 'missing %s\n' "$pkg"
+    fi
+    printf 'checked %s\n' "$pkg"
+  done
+}
+
 ensure_system_packages() {
   ((OPT_SKIP_PACKAGES)) && return 0
   [[ "${SYNCOPATED_SKIP_PACKAGES:-}" =~ ^(1|true|yes)$ ]] && return 0
@@ -158,16 +177,24 @@ ensure_system_packages() {
 
   ((${#all_pkgs[@]} == 0)) && return 0
 
-  local missing=() pkg
-  for pkg in "${all_pkgs[@]}"; do
-    if command -v rpm >/dev/null 2>&1; then
-      if ! rpm -q "$pkg" >/dev/null 2>&1; then
-        missing+=("$pkg")
-      fi
-    elif ! "$DNF" list --installed "$pkg" >/dev/null 2>&1; then
-      missing+=("$pkg")
-    fi
-  done
+  local missing=() pkg event checked=0
+  if (( UI_ACTIVE )); then
+    ui_enter
+    ui_progress 0 'Checking system packages…'
+  fi
+  while read -r event pkg; do
+    case $event in
+      missing) missing+=("$pkg") ;;
+      checked)
+        ((checked+=1))
+        ui_progress 0 "$checked / ${#all_pkgs[@]} checked · $pkg" update ;;
+    esac
+  done < <(probe_packages "${all_pkgs[@]}")
+  ui_leave
+  if ((checked != ${#all_pkgs[@]})); then
+    err "Package check interrupted"
+    return "$RC_FAILED"
+  fi
 
   if ((${#missing[@]} == 0)); then
     return 0
@@ -381,6 +408,7 @@ report() {
   show_steps
   state="$ok_n ok · $skipped_n skipped · $failed_n failed"
   ((pending_n)) && state+=" · $pending_n not run"
+  ui_progress 2 "$state"
   if ((failed_n)); then
     err "Bootstrap finished with failures: $state"
   else
@@ -424,7 +452,7 @@ run_step() {
     break
   done
   export SYNCOPATED_STEP="bootstrap"
-  show_steps
+  (( UI_ACTIVE )) || show_steps
 }
 
 # validate_only : exit 2 when --only names a step that does not exist.
@@ -477,12 +505,29 @@ needs_sudo() {
 }
 
 on_interrupt() {
+  ui_leave
   echo
   err "Interrupted"
   finish
 }
 
 # --- main --------------------------------------------------------------------
+
+prompt_yadm_origin() {
+  local placeholder="https://github.com/b08x/dots.git" url=""
+  local prompt="Yadm repository URL (blank keeps current origin)"
+  if have_gum; then
+    url=$(gum input --header "$prompt" --placeholder "$placeholder") || return "$RC_FAILED"
+  else
+    printf '%s [%s]: ' "$prompt" "$placeholder" >&2
+    read -r url || return "$RC_OK"
+  fi
+  [[ -n $url ]] || return "$RC_OK"
+  if ! yadm remote set-url -- origin "$url"; then
+    err "Could not update the yadm origin"
+    return "$RC_FAILED"
+  fi
+}
 
 main() {
   parse_args "$@"
@@ -498,6 +543,27 @@ main() {
     log_line "Seamless handoff from ws-install.sh detected"
   fi
 
+  register_step preflight check_drift_and_collisions
+  register_step shell step_shell
+  register_step decrypt step_decrypt
+  register_step alternates step_alternates
+  discover_scripts
+  validate_only
+
+  local wizard=0
+  if ui_available; then
+    wizard=1
+    ui_select
+    if (( !${#SELECTED[@]} )); then
+      log_line "Setup cancelled"
+      exit 0
+    fi
+    if (( UI_ACTIVE && !UI_KEEP_ORIGIN )) && [[ -z ${DOTS_REPO:-} ]]; then
+      prompt_yadm_origin || exit "$RC_FAILED"
+    fi
+    ui_progress 0 'Checking workstation prerequisites…'
+  fi
+
   SYNCOPATED_DISTRO=$(detect_distro)
   export SYNCOPATED_DISTRO
   SYNCOPATED_DISTRO_FAMILY=$(detect_distro_family)
@@ -507,24 +573,22 @@ main() {
   log_line "Detected distribution: $SYNCOPATED_DISTRO (family: $SYNCOPATED_DISTRO_FAMILY)"
   log_line "Detected desktop environment: $SYNCOPATED_DESKTOP"
 
-  register_step preflight check_drift_and_collisions
-  register_step shell step_shell
-  register_step decrypt step_decrypt
-  register_step alternates step_alternates
-  discover_scripts
-  validate_only
-
   ensure_gum
   ensure_system_packages || exit "$RC_FAILED"
-  fastfetch_logo || splash
-  banner
-  show_steps
-
-  select_steps
+  if (( !wizard )); then
+    fastfetch_logo || splash
+    banner
+    show_steps
+    select_steps
+  fi
   if ((${#SELECTED[@]} == 0)); then
     info "nothing selected, exiting"
     log_line "Nothing selected"
     exit 0
+  fi
+
+  if interactive && (( !UI_ACTIVE && !OPT_ALL && !${#OPT_ONLY[@]} )) && [[ -z ${DOTS_REPO:-} ]]; then
+    prompt_yadm_origin || exit "$RC_FAILED"
   fi
 
   # gum spin hides stdin, so authenticate before any spinner starts.
@@ -535,7 +599,9 @@ main() {
   local step current=0
   for step in "${SELECTED[@]}"; do
     current=$((current + 1))
-    if [[ -t 1 ]]; then
+    if (( UI_ACTIVE )); then
+      ui_progress 1 "$current / ${#SELECTED[@]} · ${STEP_LABEL[$step]}"
+    elif [[ -t 1 ]]; then
       style "${VIOLET_LIGHT[0]}" "▶  $current / ${#SELECTED[@]}  ·  ${STEP_LABEL[$step]}"
     fi
     run_step "$step"

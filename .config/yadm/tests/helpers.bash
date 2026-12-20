@@ -11,13 +11,13 @@ make_env() {
   export T HOME=$T/home USER=tester XDG_CACHE_HOME=$T/home/.cache
   mkdir -p "$HOME" "$T/bin" "$T/yadm/scripts" "$T/yadm/bootstrap.d"
   local tool path
-  for tool in bash env sed awk grep cat mktemp date dirname readlink find sort rm mkdir cp id cut basename sleep tput chmod mv touch head tr wc tee md5sum ln uname cmp install; do
+  for tool in bash env sed awk grep cat mktemp date dirname readlink find sort rm mkdir cp id cut basename sleep tput chmod mv touch head tr wc tee stty md5sum ln uname cmp install; do
     path=$(type -P "$tool") && ln -sf "$path" "$T/bin/$tool"
   done
   export PATH=$T/bin
   export SYNCOPATED_NO_ANIM=1
   : >"$T/calls"
-  cp "$YADM_SRC/scripts/syncopated-theme.sh" "$YADM_SRC/scripts/gum-helpers.sh" "$T/yadm/scripts/"
+  cp "$YADM_SRC/scripts/bootstrap-ui.sh" "$YADM_SRC/scripts/syncopated-theme.sh" "$YADM_SRC/scripts/gum-helpers.sh" "$T/yadm/scripts/"
   cp "$YADM_SRC/scripts/"*defaults.sh "$T/yadm/scripts/"
   if [[ -f "$YADM_SRC/scripts/ansible-runner.sh" ]]; then
     cp "$YADM_SRC/scripts/ansible-runner.sh" "$T/yadm/scripts/"

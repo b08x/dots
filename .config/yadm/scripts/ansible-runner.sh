@@ -155,6 +155,27 @@ run_in_terminal() {
   return "$playbook_rc"
 }
 
+choose_ansible_branch() {
+  local checkout=$1 repo_url=$2 preferred=$3 refs hash ref
+  local -a branches=()
+  if [[ -d $checkout/.git ]]; then
+    refs=$(git -C "$checkout" ls-remote --heads origin) || return "$RC_FAILED"
+  else
+    refs=$(git ls-remote --heads -- "$repo_url") || return "$RC_FAILED"
+  fi
+  while read -r hash ref; do
+    [[ $ref == refs/heads/* ]] || continue
+    ref=${ref#refs/heads/}
+    if [[ $ref == "$preferred" ]]; then
+      branches=("$ref" "${branches[@]}")
+    else
+      branches+=("$ref")
+    fi
+  done <<<"$refs"
+  ((${#branches[@]})) || return "$RC_FAILED"
+  choose_selected "Select Ansible branch" "${branches[0]}" "${branches[@]}"
+}
+
 # ensure_checkout CHECKOUT REPO_URL BRANCH [SESSION_LOG]
 # Clone the playbook repo into CHECKOUT, or update an existing checkout with
 # `git pull --ff-only`. Returns RC_OK / RC_FAILED.
@@ -167,13 +188,29 @@ ensure_checkout() {
     return "${RC_FAILED:-1}"
   fi
 
+  if interactive && [[ ! -v SYNCOPATED_ANSIBLE_BRANCH && ! -v SYNCOPATED_ANSIBLE_PULL_BRANCH ]]; then
+    if ! branch=$(choose_ansible_branch "$checkout" "$repo_url" "$branch") || [[ -z $branch ]]; then
+      err "No Ansible branch selected"
+      return "$RC_FAILED"
+    fi
+  fi
+
   if [[ -d $checkout/.git ]]; then
+    if [[ -n $branch && $(git -C "$checkout" branch --show-current) != "$branch" ]]; then
+      if ! git -C "$checkout" fetch origin ||
+         ! git -C "$checkout" switch -- "$branch"; then
+        err "Cannot switch Ansible checkout to $branch"
+        return "$RC_FAILED"
+      fi
+    fi
+    local -a pull_args=(pull --ff-only)
+    [[ -n $branch ]] && pull_args+=(origin "$branch")
     info "Updating playbook checkout at $checkout (git pull --ff-only)"
     if [[ -n $session_log ]]; then
-      git -C "$checkout" pull --ff-only 2>&1 | tee -a "$session_log"
+      git -C "$checkout" "${pull_args[@]}" 2>&1 | tee -a "$session_log"
       rc=${PIPESTATUS[0]}
     else
-      git -C "$checkout" pull --ff-only
+      git -C "$checkout" "${pull_args[@]}"
       rc=$?
     fi
     if ((rc != 0)); then

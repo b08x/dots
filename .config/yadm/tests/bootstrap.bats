@@ -418,3 +418,36 @@ run_menu() { run bash -c 'printf "%b" "$1" | SYNCOPATED_FORCE_INTERACTIVE=1 bash
   [[ $output == *Hermes-Agent* ]]
   [ "$(grep -c attempted "$T/calls")" -eq 1 ]
 }
+
+@test "interactive bootstrap shows the dots placeholder and preserves origin on Enter" {
+  unset DOTS_REPO
+  run_menu '5\n\n'
+  [ "$status" -eq 0 ]
+  [[ $output == *"Yadm repository URL"*"https://github.com/b08x/dots.git"* ]]
+  ! grep -q '^yadm remote set-url' "$T/calls"
+}
+
+@test "interactive bootstrap applies an entered yadm origin" {
+  unset DOTS_REPO
+  run_menu '5\nhttps://example.org/custom.git\n'
+  [ "$status" -eq 0 ]
+  grep -Fxq 'yadm remote set-url -- origin https://example.org/custom.git' "$T/calls"
+}
+
+@test "terminal wizard checks packages asynchronously and runs just the selected step" {
+  local recorder
+  recorder=$(PATH="$ORIG_PATH" type -P script) || skip "requires util-linux script"
+  unset NO_COLOR DOTS_REPO
+  export TERM=xterm-256color LC_ALL=C.UTF-8 SYNCOPATED_DESKTOP=sway
+  stub dnf 'exit 0'
+  stub hostname 'echo tester'
+  printf 'alpha\nbeta\n' >"$T/yadm/files/bootstrap-system-packages.txt"
+  # Accept theme, choose custom, deselect the four built-ins, keep origin.
+  run "$recorder" -qec 'stty rows 24 cols 80; bash "$T/yadm/bootstrap"' /dev/null <<< $'\n\nj\n j j j \n\n'
+  [ "$status" -eq 0 ]
+  [[ $output == *'2 / 2 checked · beta'* ]]
+  [[ $output == *'1 / 1 · One'* ]]
+  [[ $output == *'1 ok · 0 skipped · 0 failed · 4 not run'* ]]
+  grep -q '^script 10-one' "$T/calls"
+  ! grep -q '^yadm ' "$T/calls"
+}
