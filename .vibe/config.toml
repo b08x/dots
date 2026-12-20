@@ -16,7 +16,7 @@ api_write_timeout = 30.0
 api_pool_timeout = 10.0
 vibe_base_url = "https://chat.mistral.ai"
 vibe_code_sessions_base_url = "https://chat.mistral.ai"
-active_model = "mistral-5-flash"
+active_model = "mistral-large-4-0"
 allowed_models = []
 auto_compact_threshold = 200000
 compaction_max_output_tokens = 16000
@@ -52,7 +52,7 @@ include_project_context = true
 include_prompt_detail = true
 include_commit_signature = true
 worktree_limit = 15
-theme = "ansi-dark"
+theme = "textual-dark"
 console_base_url = "https://console.mistral.ai"
 displayed_workdir = ""
 disable_welcome_banner_animation = false
@@ -73,9 +73,10 @@ experimental_enable_document_library_connector = true
 experimental_enable_registry_skills = true
 experimental_enable_local_projects = true
 
-tts_models = [
-    { name = "voxtral-mini-tts-latest", provider = "mistral", alias = "voxtral-tts" },
-]
+[[tts_models]]
+name = "voxtral-mini-tts-latest"
+provider = "mistral"
+alias = "voxtral-tts"
 
 [[providers]]
 name = "mistral"
@@ -205,6 +206,10 @@ max_context_length = 262144
 temperature = 0.2
 input_price = 0.1
 output_price = 0.1
+
+[[models]]
+thinking = "high"
+alias = "mistral-large-4-0"
 
 [vision_model]
 name = "mistral-medium-latest"
