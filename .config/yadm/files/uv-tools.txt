@@ -3,3 +3,4 @@ linux-mcp-server
 marker-pdf[full]
 markitdown
 terrascope
+kitti3

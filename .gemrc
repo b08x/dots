@@ -10,3 +10,4 @@ backtrace: true
 bulk_threshold: 1000
 # HTTP Proxy options
 # http-proxy: http://example.com:80
+gem: --user-install

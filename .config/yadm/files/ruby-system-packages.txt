@@ -3,11 +3,5 @@ openssl-devel
 ruby-devel
 ruby-build-all
 ruby-build-rbenv
-libtree-sitter-bash-devel
+libtree-sitter
 libtree-sitter-devel
-libtree-sitter-javascript-devel
-libtree-sitter-json-devel
-libtree-sitter-python-devel
-libtree-sitter-ruby-devel
-libtree-sitter-toml-devel
-libtree-sitter-yaml-devel
