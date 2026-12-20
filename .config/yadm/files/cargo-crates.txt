@@ -1,0 +1,19 @@
+bat
+bottom
+choose
+dua-cli
+eza
+fd-find
+git-cliff
+gitui
+gping
+just-lsp
+just
+llmfit
+# mdfried
+resvg
+ripgrep
+sd
+weathr
+bandwhich
+trippy

@@ -1,0 +1,6 @@
+ms-python.python
+charliermarsh.ruff
+rust-lang.rust-analyzer
+tamasfe.even-better-toml
+esbenp.prettier-vscode
+eamodio.gitlens

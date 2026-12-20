@@ -1,0 +1,5 @@
+ansible-playbook-grapher
+linux-mcp-server
+marker-pdf[full]
+markitdown
+terrascope
