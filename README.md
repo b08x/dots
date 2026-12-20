@@ -15,7 +15,7 @@ Dotfiles setup across multiple machines. A personal reference.
 
 ### 🏠 The Control Plane
 - `bootstrap` - Orchestrator that sets everything up
-- `ws-install.sh` - Installer that downloads itself before installing yadm
+- `ws-install.sh` - Installer that downloads itself, sets up COPR repo, installs prerequisites and development packages, then clones dotfiles
 - 6 scripts in `bootstrap.d/` that run in exact order
 - 5 manifests declaring packages/gems/flatpaks
 - Test suite written in `bats`
@@ -38,6 +38,9 @@ yadm clone git@github.com:b08x/dots.git
 yadm bootstrap
 ```
 
+**Seamless Handoff:**
+`ws-install.sh` automatically creates a completion marker that `bootstrap` detects, eliminating redundant package installations and ensuring smooth transitions between the installer and the full bootstrap process.
+
 **Bootstrap Steps:**
 1. **preflight** - Checks for drift, offers choices
 2. **shell** - Changes login shell to zsh
@@ -49,6 +52,14 @@ yadm bootstrap
 8. **80-install-user-flatpaks.sh** - Installs Obsidian, Typora, fre:ac, Helvum, Pwall, OBS Studio
 9. **85-rubymine.sh** - Installs RubyMine as a system RPM
 10. **90-obsidian-flatpak-setup.sh** - Sets up Obsidian vault with plugins
+
+**ws-install.sh Packages:**
+Before cloning dotfiles, `ws-install.sh` installs the following via COPR and DNF:
+- **Package Groups:** `@c-development`, `@development-tools`
+- **CLI Tools:** aria2, bat, cmake, curl, eza, fastfetch, fd-find, fzf, git, golang, gum, htop, jq, lnav, micro, most, pinentry-tty, ranger, rsync, tar, unzip, yq, zoxide, zsh
+- **Python:** python3-pyyaml, python3-rich
+- **Ruby:** ruby-devel
+- **Package Managers:** uv
 
 *Missing gum? Numbered prompts appear instead.*
 

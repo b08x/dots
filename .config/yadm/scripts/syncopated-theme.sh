@@ -488,7 +488,7 @@ draw_steps() {
   for step in "${STEPS[@]}"; do
     case $step in
       preflight|shell|decrypt|alternates) phase="Dotfiles" ;;
-      ansible-pull|sudoers) phase="Workstation" ;;
+      ansible|sudoers) phase="Workstation" ;;
       zsh|ruby|uv_tool_installer|cargo_crate_installer) phase="Development" ;;
       install-user-flatpaks|vs_code_extension_installer|obsidian-flatpak-setup) phase="Desktop" ;;
       *) phase="" ;;
@@ -603,7 +603,7 @@ capitalize() {
 
 # step_label NAME : human-readable step name. 01-ruby.sh -> Ruby,
 # preflight -> Preflight, 80-install-user-flatpaks.sh -> Install user flatpaks,
-# 02-ansible-pull.sh -> Ansible Pull.
+# 02-ansible.sh -> Ansible.
 step_label() {
   local name=${1##*/}
   name=${name%.sh}
@@ -613,7 +613,7 @@ step_label() {
     cargo_crate_installer) printf 'Cargo crates\n'; return 0 ;;
     vs_code_extension_installer) printf 'VS Code extensions\n'; return 0 ;;
     obsidian-flatpak-setup) printf 'Obsidian vault\n'; return 0 ;;
-    ansible-pull) printf 'Ansible Pull\n'; return 0 ;;
+    ansible) printf 'Ansible\n'; return 0 ;;
   esac
   name=${name//[-_]/ }
   capitalize "$name"

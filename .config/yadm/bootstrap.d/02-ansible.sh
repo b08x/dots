@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # bootstrap: needs-sudo
 # =============================================================================
-# 02-ansible-pull.sh: converge the entire workstation via one ansible-pull run
-# Executes local.yml directly via ansible-pull with privilege elevation
-# (--ask-become-pass, i.e. -K) to converge the full workstation configuration.
+# 02-ansible.sh: converge the entire workstation via git clone + ansible-playbook
+# The playbook repo is cloned into the cache checkout (existing checkouts are
+# updated with git pull --ff-only by the runner), then executed locally with
+# ansible-playbook -c local and privilege elevation via --ask-become-pass
+# (-K), to converge the full workstation configuration.
 #
 # Hardware and subsystem capabilities (KVM, GPU, containers, desktop UI) are
 # evaluated natively by local.yml pre-flight tasks.
@@ -33,18 +35,20 @@ elif [[ -f "${HOME}/.config/yadm/scripts/ansible-runner.sh" ]]; then
   source "${HOME}/.config/yadm/scripts/ansible-runner.sh"
 fi
 
-: "${SYNCOPATED_STEP:=ansible-pull}"
+: "${SYNCOPATED_STEP:=ansible}"
 : "${SYNCOPATED_TERMINAL:=kitty}"
 export SYNCOPATED_TERMINAL
 
 main() {
-  # Honor an external firstboot marker. A normal pull may run again on
-  # subsequent bootstraps. Only the pull itself requires sudo.
-  local firstboot_marker="${SYNCOPATED_ANSIBLE_PULL_FIRSTBOOT_MARKER:-${HOME:-/home/$(id -un)}/.initial-firstboot}"
-  local force="${SYNCOPATED_ANSIBLE_PULL_FORCE:-}"
+  # Honor an external firstboot marker. A normal run may converge again on
+  # subsequent bootstraps. Only the playbook run itself requires sudo.
+  # SYNCOPATED_ANSIBLE_PULL_FIRSTBOOT_MARKER / SYNCOPATED_ANSIBLE_PULL_FORCE
+  # are deprecated aliases, still honored.
+  local firstboot_marker="${SYNCOPATED_ANSIBLE_FIRSTBOOT_MARKER:-${SYNCOPATED_ANSIBLE_PULL_FIRSTBOOT_MARKER:-${HOME:-/home/$(id -un)}/.initial-firstboot}}"
+  local force="${SYNCOPATED_ANSIBLE_FORCE:-${SYNCOPATED_ANSIBLE_PULL_FORCE:-}}"
   if [[ -z $force ]] || [[ $force != 1 && $force != yes && $force != true ]]; then
     if test -f "$firstboot_marker"; then
-      info "firstboot ansible-pull already completed; skipping ($firstboot_marker exists; set SYNCOPATED_ANSIBLE_PULL_FORCE=1 to re-converge)"
+      info "firstboot convergence already completed; skipping ($firstboot_marker exists; set SYNCOPATED_ANSIBLE_FORCE=1 to re-converge)"
       return "${RC_SKIPPED:-2}"
     fi
   fi
@@ -87,8 +91,8 @@ main() {
   # Optional tag override via environment variable
   local tags_csv="${SYNCOPATED_ANSIBLE_TAGS:-}"
 
-  # -K: single privileged pull (--ask-become-pass) for the whole convergence
-  run_ansible_playbook "ansible-pull" 1 "$extra_vars" "$tags_csv"
+  # -K: single privileged playbook run (--ask-become-pass) for the whole convergence
+  run_ansible_playbook "ansible" 1 "$extra_vars" "$tags_csv"
 }
 
 main "$@"

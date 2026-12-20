@@ -178,14 +178,14 @@ run_pty() {
   [ "$(grep -c 'one (ok)' <<<"$output")" -eq 1 ]
 }
 
-@test "02-ansible-pull runs first and 90-obsidian-flatpak-setup runs last" {
+@test "02-ansible runs first and 90-obsidian-flatpak-setup runs last" {
   names=$(find "$YADM_SRC/bootstrap.d" -maxdepth 1 -type f -printf '%f\n' | sort)
-  [ "$(head -n 1 <<<"$names")" = 02-ansible-pull.sh ]
+  [ "$(head -n 1 <<<"$names")" = 02-ansible.sh ]
   [ "$(sed -n '$p' <<<"$names")" = 90-obsidian-flatpak-setup.sh ]
 }
 
-@test "needs-sudo correctly detects the consolidated ansible-pull step" {
-  grep -q '^# bootstrap: needs-sudo' "$YADM_SRC/bootstrap.d/02-ansible-pull.sh"
+@test "needs-sudo correctly detects the consolidated ansible step" {
+  grep -q '^# bootstrap: needs-sudo' "$YADM_SRC/bootstrap.d/02-ansible.sh"
 }
 
 # --- step selection ----------------------------------------------------------
@@ -374,14 +374,14 @@ run_menu() { run bash -c 'printf "%b" "$1" | SYNCOPATED_FORCE_INTERACTIVE=1 bash
 @test "tool steps read manifests, skip missing cargo and preserve pull order" {
   cp "$YADM_SRC"/bootstrap.d/*installer.sh "$T/yadm/bootstrap.d/"
   cp "$YADM_SRC"/files/{uv-tools,cargo-crates,default-vscode-extensions}.txt "$T/yadm/files/"
-  add_script 02-ansible-pull.sh 0
+  add_script 02-ansible.sh 0
   add_script 80-install-user-flatpaks.sh 0
   stub code 'echo "code $*" >>"$T/calls"'
   run bash "$T/yadm/bootstrap" --all </dev/null
   [ "$status" -eq 0 ]
   grep -Fq 'uv tool install marker-pdf[full]' "$T/calls"
   grep -Fq 'code --install-extension ms-python.python' "$T/calls"
-  [[ $(cat "$T/calls") == *ansible-pull*'uv tool install'*install-user-flatpaks*'code --install-extension'* ]]
+  [[ $(cat "$T/calls") == *02-ansible.sh*'uv tool install'*install-user-flatpaks*'code --install-extension'* ]]
 }
 
 @test "--overview does not provision, log, or prompt with an unknown desktop" {

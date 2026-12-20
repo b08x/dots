@@ -3,7 +3,7 @@
 # YADM Master Bootstrap Orchestrator (Syncopated user configuration)
 #
 # Runs the preflight, shell, decrypt and alternates steps, then every
-# executable script in bootstrap.d/ in name order: 02-ansible-pull first,
+# executable script in bootstrap.d/ in name order: 02-ansible first,
 # 90-obsidian-flatpak-setup last. A bootstrap.d script returns 0 (ok),
 # 1 (failed) or 2 (skipped). A failed step offers retry / skip / abort when
 # stdin and stdout are terminals; otherwise it is recorded and bootstrap goes on.
@@ -36,6 +36,10 @@ LOG_FILE=${HOME}/.bootstrap.log
 USER_NAME=${USER:-$(id -un)}
 SYSTEM_PACKAGES_FILE=$YADM_CONFIG_DIR/files/bootstrap-system-packages.txt
 
+# Marker file to detect if ws-install.sh has completed successfully
+# This ensures seamless handoff by skipping redundant package installations
+WS_INSTALL_MARKER="$HOME/.syncopated-ws-install-complete"
+
 declare -A STEP_CMD=()
 declare -A STEP_LABEL=()
 SELECTED=()
@@ -51,6 +55,13 @@ restore_terminal() {
   tput sgr0 2>/dev/null
   tput cnorm 2>/dev/null
   return 0
+}
+
+# Check if ws-install.sh has completed successfully
+# Returns 0 if ws-install.sh has run, 1 otherwise
+ws_install_completed() {
+  [[ -f "$WS_INSTALL_MARKER" ]] && return 0
+  return 1
 }
 
 log_line() {
@@ -109,6 +120,12 @@ parse_args() {
 }
 
 ensure_gum() {
+  # Skip if ws-install.sh has already installed gum
+  if ws_install_completed; then
+    info "Skipping gum installation (already handled by ws-install.sh)"
+    return 0
+  fi
+  
   have_gum && return 0
   info "Installing gum (TUI toolkit) with dnf"
   if command -v "$DNF" >/dev/null 2>&1 && sudo "$DNF" install -y "$GUM_PACKAGE" && have_gum; then
@@ -122,6 +139,13 @@ ensure_gum() {
 ensure_system_packages() {
   ((OPT_SKIP_PACKAGES)) && return 0
   [[ "${SYNCOPATED_SKIP_PACKAGES:-}" =~ ^(1|true|yes)$ ]] && return 0
+  
+  # Skip if ws-install.sh has already installed system packages
+  if ws_install_completed; then
+    info "Skipping system package installation (already handled by ws-install.sh)"
+    return 0
+  fi
+  
   command -v "$DNF" >/dev/null 2>&1 || return 0
 
   local all_pkgs=()
@@ -467,6 +491,12 @@ main() {
   log_line "Bootstrap script started"
   trap on_interrupt INT TERM
   trap restore_terminal EXIT
+
+  # Check for ws-install.sh completion marker
+  if ws_install_completed; then
+    info "Detected ws-install.sh completion marker - seamless handoff enabled"
+    log_line "Seamless handoff from ws-install.sh detected"
+  fi
 
   SYNCOPATED_DISTRO=$(detect_distro)
   export SYNCOPATED_DISTRO

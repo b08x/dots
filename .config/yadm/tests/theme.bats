@@ -97,15 +97,15 @@ teardown() { cleanup_env; }
 }
 
 @test "step_label turns step names into readable labels" {
-  run bash -c 'source "$1"; step_label 20-ruby.sh; step_label preflight; step_label bootstrap.d/80-install-user-flatpaks.sh; step_label ruby; step_label 02-ansible-pull.sh; step_label 10-zsh.sh; step_label ansible-pull' _ "$YADM_SRC/scripts/syncopated-theme.sh"
+  run bash -c 'source "$1"; step_label 20-ruby.sh; step_label preflight; step_label bootstrap.d/80-install-user-flatpaks.sh; step_label ruby; step_label 02-ansible.sh; step_label 10-zsh.sh; step_label ansible' _ "$YADM_SRC/scripts/syncopated-theme.sh"
   [ "$status" -eq 0 ]
   [ "${lines[0]}" = "Ruby" ]
   [ "${lines[1]}" = "Preflight" ]
   [ "${lines[2]}" = "Install user flatpaks" ]
   [ "${lines[3]}" = "Ruby" ]
-  [ "${lines[4]}" = "Ansible Pull" ]
+  [ "${lines[4]}" = "Ansible" ]
   [ "${lines[5]}" = "Zsh" ]
-  [ "${lines[6]}" = "Ansible Pull" ]
+  [ "${lines[6]}" = "Ansible" ]
 }
 
 @test "item_label turns package ids into readable labels" {
@@ -307,6 +307,6 @@ else exit 0; fi'
 }
 
 @test "step panel groups the workstation phases in execution order" {
-  run bash -c 'source "$1"; STEPS=(preflight ansible-pull ruby install-user-flatpaks); draw_steps' _ "$YADM_SRC/scripts/syncopated-theme.sh"
-  [[ $output == *Dotfiles*preflight*Workstation*ansible-pull*Development*ruby*Desktop*install-user-flatpaks* ]]
+  run bash -c 'source "$1"; STEPS=(preflight ansible ruby install-user-flatpaks); draw_steps' _ "$YADM_SRC/scripts/syncopated-theme.sh"
+  [[ $output == *Dotfiles*preflight*Workstation*ansible*Development*ruby*Desktop*install-user-flatpaks* ]]
 }
