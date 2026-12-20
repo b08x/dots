@@ -108,7 +108,7 @@ line_of() { grep -n -- "$1" <<<"$output" | head -1 | cut -d: -f1; }
   [[ $output != *"Bootstrap complete"* ]]
   [[ $output != *"fastfetch"* ]]
   [[ $output != *"End."* ]]
-  ! grep -qE 'get_environment_variables|fastfetch' "$YADM_SRC/bootstrap"
+  ! grep -qE 'get_environment_variables' "$YADM_SRC/bootstrap"
 }
 
 @test "a failed decrypt is marked failed and the later steps still run" {
@@ -393,4 +393,28 @@ run_menu() { run bash -c 'printf "%b" "$1" | SYNCOPATED_FORCE_INTERACTIVE=1 bash
   [[ $output != *'Select desktop'* ]]
   [ ! -s "$T/calls" ]
   [ ! -e "$HOME/.bootstrap.log" ]
+}
+
+@test "overview gives Fastfetch the Syncopated mark and a dedicated config" {
+  cp "$YADM_SRC/files/fastfetch.jsonc" "$T/yadm/files/"
+  stub fastfetch 'printf "%s\n" "$@" > "$T/fetch"; echo "System snapshot"'
+  COLUMNS=80 run bash "$T/yadm/bootstrap" --overview
+  [ "$status" -eq 0 ]
+  grep -Fxq "$T/yadm/files/fastfetch.jsonc" "$T/fetch"
+  grep -Fxq -- '--data-raw' "$T/fetch"
+  grep -Fq 'Il' "$T/fetch"
+  [[ $output == *"System snapshot"*Hermes-Agent* ]]
+  [[ $output != *$'\e'* ]]
+}
+
+@test "overview stays usable when Fastfetch fails or space is limited" {
+  cp "$YADM_SRC/files/fastfetch.jsonc" "$T/yadm/files/"
+  stub fastfetch 'echo attempted >>"$T/calls"; echo broken; exit 1'
+  COLUMNS=80 run bash "$T/yadm/bootstrap" --overview
+  [ "$status" -eq 0 ]
+  [[ $output == *Hermes-Agent* && $output != *broken* ]]
+  COLUMNS=42 run bash "$T/yadm/bootstrap" --overview
+  [ "$status" -eq 0 ]
+  [[ $output == *Hermes-Agent* ]]
+  [ "$(grep -c attempted "$T/calls")" -eq 1 ]
 }

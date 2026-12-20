@@ -34,7 +34,7 @@ This repository is a **yadm dotfiles tree** whose payload is a Bash bootstrap or
 ```sh
 # Run the full bootstrap (interactive menu on a TTY)
 ./bootstrap
-./bootstrap --overview            # read-only OS, desktop and command availability
+./bootstrap --overview            # read-only Fastfetch and workstation overview
 ./bootstrap --all                 # automatic steps, no menu
 ./bootstrap --only ruby,zsh       # named steps (names = filename minus NN- prefix)
 

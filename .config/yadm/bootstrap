@@ -78,6 +78,7 @@ parse_args() {
     case $1 in
       --overview)
         SYNCOPATED_DESKTOP=$(detect_desktop --no-prompt)
+        fastfetch_logo || :
         banner
         exit $?
         ;;
@@ -485,7 +486,7 @@ main() {
 
   ensure_gum
   ensure_system_packages || exit "$RC_FAILED"
-  splash
+  fastfetch_logo || splash
   banner
   show_steps
 

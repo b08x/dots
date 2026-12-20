@@ -346,6 +346,34 @@ detect_desktop() {
   return 0
 }
 
+# Reuse the splash artwork, keeping the wordmark for very wide terminals.
+fastfetch_logo() {
+  local config=$YADM_CONFIG_DIR/files/fastfetch.jsonc
+  local cols=${COLUMNS:-} width=$ART_SPLIT pipe=true art output line
+  local -a rows=()
+  command -v fastfetch >/dev/null 2>&1 && [[ -r $config ]] || return 1
+  [[ $cols =~ ^[0-9]+$ ]] || cols=$(tput cols 2>/dev/null || echo 80)
+  ((cols >= 80)) || return 1
+  if ((cols >= 210)); then
+    for line in "${ART[@]}"; do
+      (("${#line}" > width)) && width=${#line}
+    done
+  fi
+  if [[ -t 1 && -z ${NO_COLOR:-} ]]; then
+    paint_art "$width"
+    rows=("${ART_PAINTED[@]}")
+    pipe=false
+  else
+    for line in "${ART[@]}"; do
+      rows+=("${line:0:width}")
+    done
+  fi
+  printf -v art '%s\n' "${rows[@]}"
+  output=$(fastfetch --config "$config" --pipe "$pipe" --data-raw "${art%$'\n'}" 2>/dev/null) || return 1
+  [[ -n $output ]] || return 1
+  printf '%s\n' "$output" 'user configuration · yadm bootstrap'
+}
+
 # Inspect executable names only. Never start an agent or a desktop service.
 workstation_tool() {
   local name=$1 role=$2 cmd status="· not found"
