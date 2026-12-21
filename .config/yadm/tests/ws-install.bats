@@ -58,7 +58,7 @@ EOF
   run bash "$T/ws-install.sh"
   [ "$status" -eq 0 ]
   grep -q "sudo dnf copr enable -y b08x/syncopated" "$T/calls"
-  grep -q "sudo dnf install -y yadm uv zsh$" "$T/calls"
+  grep -q "sudo dnf install -y yadm uv zsh kitty jq util-linux-script @c-development " "$T/calls"
   grep -q "yadm clone --no-bootstrap https://github.com/b08x/dots.git" "$T/calls"
   grep -q "yadm bootstrap" "$T/calls"
 }
@@ -189,7 +189,7 @@ EOF
   [ "$status" -eq 0 ]
   grep -q "rpm-ostree status" "$T/calls"
   grep -q "curl.*coprs/b08x/syncopated/repo/fedora-41" "$T/calls"
-  grep -q "rpm-ostree install --idempotent --apply-live yadm uv$" "$T/calls"
+  grep -q "rpm-ostree install --idempotent --apply-live yadm uv kitty jq util-linux-script @c-development " "$T/calls"
   grep -q "yadm clone --no-bootstrap" "$T/calls"
 }
 
@@ -204,7 +204,7 @@ EOF
   [ "$status" -eq 0 ]
   grep -Fxq 'dnf install -y dnf-plugins-core epel-release' "$T/calls"
   grep -Fxq 'dnf config-manager --set-enabled crb' "$T/calls"
-  grep -Fxq 'dnf install -y uv' "$T/calls"
+  grep -Fq 'dnf install -y uv kitty jq util-linux @c-development ' "$T/calls"
   grep -Fxq 'yadm bootstrap' "$T/calls"
   ! grep -q 'check-update' "$T/calls"
 }
@@ -217,6 +217,9 @@ EOF
   stub dnf5 'echo "dnf5 $*" >>"$T/calls"'
   stub uv true
   stub zsh true
+  stub kitty true
+  stub jq true
+  stub script true
   stub yadm 'echo "yadm $*" >>"$T/calls"'
   run bash "$T/ws-install.sh"
   [ "$status" -eq 0 ]

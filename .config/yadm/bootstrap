@@ -11,7 +11,8 @@
 # On UTF-8 terminals at least 64x24, choose a palette and run all or
 # selected steps. Use arrows or j/k, Space to toggle, Enter to accept,
 # Esc to go back. Smaller terminals retain the original menu.
-# Usage: bootstrap [--overview | --all | --only STEP[,STEP...]]
+# Usage: bootstrap [--no-kitty] [--overview | --all | --only STEP[,STEP...]]
+#   --no-kitty  stay in this terminal, including Ansible
 #   --all   run every step without the menu
 #   --only  run just the named steps (names as in the step list)
 #
@@ -28,6 +29,8 @@ source "$YADM_CONFIG_DIR/scripts/syncopated-theme.sh"
 # shellcheck source=scripts/bootstrap-defaults.sh
 source "$YADM_CONFIG_DIR/scripts/bootstrap-defaults.sh" || exit 1
 
+source "$YADM_CONFIG_DIR/scripts/kitty-session.sh" || exit 1
+source "$YADM_CONFIG_DIR/scripts/bootstrap-events.sh" || exit 1
 source "$YADM_CONFIG_DIR/scripts/bootstrap-ui.sh" || exit 1
 
 HOSTNAME="$(hostnamectl --static 2>/dev/null || hostname)"
@@ -48,6 +51,7 @@ declare -A STEP_CMD=()
 declare -A STEP_LABEL=()
 SELECTED=()
 OPT_ALL=0
+OPT_NO_KITTY=0
 OPT_ONLY=()
 OPT_SKIP_PACKAGES=0
 
@@ -77,6 +81,9 @@ log_line() {
     prio="notice"
   fi
   printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$msg" >>"$LOG_FILE"
+  if [[ -n ${BOOT_RUN:-} ]]; then
+    printf '[%(%T)T] [%s] %s\n' -1 "${SYNCOPATED_STEP:-bootstrap}" "$msg" >>"$BOOT_HISTORY/bootstrap.log"
+  fi
   systemd_cat_log "$prio" "$msg"
 }
 
@@ -85,7 +92,7 @@ interactive() {
 }
 
 usage() {
-  printf 'Usage: bootstrap [--overview | --all | --skip-packages | --only STEP[,STEP...]]\n' >&2
+  printf 'Usage: bootstrap [--no-kitty] [--overview | --all | --skip-packages | --only STEP[,STEP...]]\n' >&2
 }
 
 parse_args() {
@@ -98,6 +105,7 @@ parse_args() {
         banner
         exit $?
         ;;
+      --no-kitty) OPT_NO_KITTY=1 ;;
       --all) OPT_ALL=1 ;;
       --skip-packages) OPT_SKIP_PACKAGES=1 ;;
       --only)
@@ -427,9 +435,11 @@ finish() {
 
 # run_step NAME : run the command registered for NAME, record the state, redraw.
 run_step() {
-  local name=$1 rc choice
+  local name=$1 rc choice retries=0 started
   export SYNCOPATED_STEP=$name
   while :; do
+    started=$SECONDS
+    bootstrap_event running "$name" running "$retries"
     "${STEP_CMD[$name]}"
     rc=$?
     case $rc in
@@ -438,6 +448,11 @@ run_step() {
       *) STEP_STATE[$name]=failed ;;
     esac
     log_line "$name ${STEP_STATE[$name]}"
+    bootstrap_event completed "$name" "${STEP_STATE[$name]}" "$retries" "$((SECONDS-started))" "$rc"
+    if [[ -n ${BOOT_RUN:-} && -f $BOOT_RUN/fatal ]]; then
+      err "Kitty remote control failed. Stopping bootstrap."
+      exit "$RC_FAILED"
+    fi
 
     if ((rc == RC_ABORT)); then
       finish
@@ -445,7 +460,7 @@ run_step() {
       err "$name failed"
       choice=$(choose "$name failed" retry skip abort) || choice=skip
       case $choice in
-        retry) continue ;;
+        retry) ((retries+=1)); continue ;;
         abort) finish ;;
       esac
     fi
@@ -508,7 +523,7 @@ on_interrupt() {
   ui_leave
   echo
   err "Interrupted"
-  finish
+  exit 130
 }
 
 # --- main --------------------------------------------------------------------
@@ -531,11 +546,23 @@ prompt_yadm_origin() {
 
 main() {
   parse_args "$@"
+  if [[ ${BOOT_INNER:-} == 1 && -n ${BOOT_RUN:-} && -s $BOOT_RUN/main ]]; then
+    unset BOOT_INNER
+    bootstrap_event started
+  else
+    unset BOOT_RUN BOOT_HISTORY BOOT_INNER
+    workspace_lock || exit "$RC_FAILED"
+    if (( !OPT_NO_KITTY )) && [[ -t 0 && -t 1 && -n ${DISPLAY:-}${WAYLAND_DISPLAY:-} ]]; then
+      workspace_launch "$YADM_CONFIG_DIR" "$@"
+      exit "$?"
+    fi
+    export SYNCOPATED_ANSIBLE_TERMINAL=inline
+  fi
   export SYNCOPATED_STEP="bootstrap"
   mkdir -p "$(dirname "$LOG_FILE")"
   log_line "Bootstrap script started"
-  trap on_interrupt INT TERM
-  trap restore_terminal EXIT
+  trap on_interrupt INT TERM HUP
+  trap bootstrap_exit EXIT
 
   # Check for ws-install.sh completion marker
   if ws_install_completed; then
@@ -597,6 +624,7 @@ main() {
   fi
 
   local step current=0
+  for step in "${SELECTED[@]}"; do bootstrap_event queued "$step" pending; done
   for step in "${SELECTED[@]}"; do
     current=$((current + 1))
     if (( UI_ACTIVE )); then

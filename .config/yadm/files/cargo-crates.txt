@@ -17,3 +17,9 @@ sd
 weathr
 bandwhich
 trippy
+mdbook
+gitlogue
+uncomment
+#cbonsai
+tarts
+wrestic

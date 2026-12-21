@@ -103,6 +103,8 @@ run_in_terminal() {
   local -a cmd_args=("$@")
 
   local wrapper_script status_file
+  local TMPDIR=${BOOT_RUN:-${TMPDIR:-/tmp}}
+  export TMPDIR
   wrapper_script=$(mktemp -t "ansible-${step_name}-run-XXXXXX.sh")
   status_file=$(mktemp -t "ansible-${step_name}-status-XXXXXX.txt")
 
@@ -113,6 +115,10 @@ run_in_terminal() {
   # shellcheck disable=SC2016
   {
     echo "#!/usr/bin/env bash"
+    printf 'status_file=%q\n' "$status_file"
+    echo 'rc=1'
+    printf "trap 'echo \"\$rc\" >\"\$status_file\"' EXIT\n"
+    echo "trap 'exit 1' HUP INT TERM"
     echo "export ANSIBLE_STDOUT_CALLBACK=${ANSIBLE_STDOUT_CALLBACK@Q}"
     echo "export ANSIBLE_INVENTORY_ENABLED=${ANSIBLE_INVENTORY_ENABLED@Q}"
     echo "export ANSIBLE_LOG_PATH=${ANSIBLE_LOG_PATH@Q}"
@@ -120,7 +126,11 @@ run_in_terminal() {
     echo "export PYTHONUNBUFFERED=1"
     echo "export SESSION_LOG=${session_log@Q}"
     echo "export LOG_IDENTIFIER=${log_identifier@Q}"
-    echo "cd ${SYNCOPATED_ANSIBLE_RUN_CHECKOUT:-$PWD@Q} || true"
+    printf 'cd %q || exit 1\n' "${SYNCOPATED_ANSIBLE_RUN_CHECKOUT:-$PWD}"
+    if [[ -n ${BOOT_RUN:-} ]]; then
+      printf 'source %q\n' "$SCRIPT_DIR/kitty-session.sh"
+      printf 'exec > >(tee >(workspace_output >>%q)) 2>&1\n' "$BOOT_HISTORY/bootstrap.log"
+    fi
     echo 'if command -v systemd-cat >/dev/null 2>&1; then'
     printf '  ansible-playbook %s 2>&1 | tee -a "$SESSION_LOG" >(systemd-cat -t "$LOG_IDENTIFIER" -p info 2>/dev/null || true)\n' "$(printf '%q ' "${cmd_args[@]}")"
     echo '  rc=${PIPESTATUS[0]}'
@@ -128,8 +138,7 @@ run_in_terminal() {
     printf '  ansible-playbook %s 2>&1 | tee -a "$SESSION_LOG"\n' "$(printf '%q ' "${cmd_args[@]}")"
     echo '  rc=${PIPESTATUS[0]}'
     echo 'fi'
-    echo "echo \"\$rc\" > ${status_file@Q}"
-    echo 'if ((rc != 0)); then'
+    echo 'if ((rc != 0)) && [[ -z ${BOOT_RUN:-} ]]; then'
     echo '  echo ""'
     echo '  echo "✗ ansible-playbook failed with exit code $rc"'
     echo '  echo "Log file: $ANSIBLE_LOG_PATH"'
@@ -141,8 +150,16 @@ run_in_terminal() {
   } > "$wrapper_script"
   chmod +x "$wrapper_script"
 
-  launch_terminal "$term" "Ansible Playbook - $step_name" "$wrapper_script"
-  local term_rc=$?
+  local term_rc
+  if [[ -n ${BOOT_RUN:-} ]]; then
+    # shellcheck source=kitty-session.sh
+    source "$(dirname "${BASH_SOURCE[0]}")/kitty-session.sh" || return "${RC_FAILED:-1}"
+    workspace_ansible "$wrapper_script" "$status_file"
+    term_rc=$?
+  else
+    launch_terminal "$term" "Ansible Playbook - $step_name" "$wrapper_script"
+    term_rc=$?
+  fi
 
   local playbook_rc=1
   if [[ -s "$status_file" ]]; then
@@ -311,6 +328,10 @@ run_ansible_playbook() {
   export ANSIBLE_INVENTORY_ENABLED="host_list,script,auto,yaml,toml,ini"
   export ANSIBLE_LOG_PATH="${log_dir}/ansible-${step_name}.log"
   local session_log="${log_dir}/ansible-${step_name}-session.log"
+  if [[ -n ${BOOT_RUN:-} ]]; then
+    session_log=$BOOT_HISTORY/ansible.log
+    export ANSIBLE_LOG_PATH=/dev/null
+  fi
   export SYNCOPATED_ANSIBLE_SESSION_LOG="$session_log"
 
   # Clone / ff-only update runs inline, as the invoking user, before the
@@ -354,7 +375,9 @@ run_ansible_playbook() {
   playbook_args+=("$playbook")
 
   local term=""
-  if [[ -n ${WAYLAND_DISPLAY:-} || -n ${DISPLAY:-} ]] && [[ ${SYNCOPATED_ANSIBLE_TERMINAL:-1} != "0" && ${SYNCOPATED_ANSIBLE_TERMINAL:-} != "inline" ]]; then
+  if [[ -n ${BOOT_RUN:-} ]]; then
+    term=kitty
+  elif [[ -n ${WAYLAND_DISPLAY:-} || -n ${DISPLAY:-} ]] && [[ ${SYNCOPATED_ANSIBLE_TERMINAL:-1} != "0" && ${SYNCOPATED_ANSIBLE_TERMINAL:-} != "inline" ]]; then
     term=$(detect_terminal_emulator) || term=""
   fi
 
@@ -392,7 +415,7 @@ run_ansible_playbook() {
 
 # run_ansible_pull: deprecated alias kept for external callers; use run_ansible_playbook.
 run_ansible_pull() {
-  run_ansible_playbook -C "$@"
+  run_ansible_playbook "$@"
 }
 
 # run_ansible_tags STEP_NAME TAGS_CSV [NEEDS_SUDO] [EXTRA_VARS]
@@ -408,5 +431,5 @@ run_ansible_tags() {
     return "${RC_OK:-0}"
   fi
 
-  run_ansible_playbook -C "$step_name" "$needs_sudo" "$extra_vars" "$tags_csv"
+  run_ansible_playbook "$step_name" "$needs_sudo" "$extra_vars" "$tags_csv"
 }

@@ -4,7 +4,7 @@ This repository is a **yadm dotfiles tree** whose payload is a Bash bootstrap or
 
 ## Structure
 
-- `ws-install.sh` runs standalone on fresh or existing Fedora and AlmaLinux installations. Pipe to Bash. Defaults live at the top because no checkout is available yet. It installs missing yadm, uv and zsh commands, sets up EPEL and CRB on AlmaLinux, and skips cloning an existing XDG yadm repository. Override the URL with `DOTS_REPO`. DNF upgrades belong to local.yml unless `SYNCOPATED_INSTALLER_UPDATES=1`. Atomic retains its separate staging and reboot flow.
+- `ws-install.sh` runs standalone on fresh or existing Fedora and AlmaLinux installations. Pipe to Bash. Defaults live at the top because no checkout is available yet. It installs missing yadm, uv, zsh, Kitty, jq and script commands, sets up EPEL and CRB on AlmaLinux, and skips cloning an existing XDG yadm repository. Override the URL with `DOTS_REPO`. DNF upgrades belong to local.yml unless `SYNCOPATED_INSTALLER_UPDATES=1`. Atomic retains its separate staging and reboot flow.
 - `bootstrap` runs preflight, shell, decrypt and alternates, then executable steps in filename order. The workstation graph in local.json describes local.yml, which handles system provisioning, desktop and system Flatpaks.
 - `bootstrap.d/` runs 02 ansible, 10 zsh, 20 Ruby, 30 uv tools, 40 Cargo, 80 user Flatpaks, 85 VS Code extensions and 90 optional Obsidian. The passwordless sudo and polkit step requires explicit `--only sudoers`, including when other steps run automatically.
 - `scripts/{bootstrap,ansible,user}-defaults.sh` hold package manager and package names, ansible clone/playbook settings and user tool defaults. Keep lists in `files/*.txt`.
@@ -29,11 +29,41 @@ This repository is a **yadm dotfiles tree** whose payload is a Bash bootstrap or
 - **Logging**: orchestrator writes to `~/.bootstrap.log` and journald via `systemd-cat`; some helpers also log to `./logs/`. Log a step's lifecycle with `log_line`.
 - Template engine for yadm alternates is **jinjanator** (`j2`), installed via `uv tool install` — the decrypt/alternates steps expect it.
 
+## Kitty workspace
+
+Interactive graphical runs, including --all and --only, open a dedicated
+Kitty window. Help, --overview, --no-kitty, headless runs and automation
+stay inline. The installer reconnects a confirmed piped handoff to /dev/tty.
+Keep the per-user flock through execution only. A second run reports its owner.
+A required Kitty launch or control failure stops the run.
+
+- Edit files/kitty/bootstrap.kitty-session.in and bootstrap.conf for the
+  layout and palette. The config applies only to this instance. Keep the
+  initial split focus directives in order so the log spans both columns.
+- scripts/kitty-session.sh creates a private directory beneath
+  `$XDG_RUNTIME_DIR/syncopated/bootstrap` (fallback `~/.cache`), renders the
+  session and connects kitten to its socket. The execution pane uses the
+  util-linux script command to keep a TTY and copy terminal output only.
+  The shell stays available after the result returns to the caller.
+- scripts/bootstrap-events.sh is the sole JSON Lines writer. The disposable
+  dashboard and log panes read the latest run in
+  `${XDG_STATE_HOME:-$HOME/.local/state}/syncopated/bootstrap/latest`.
+  New runs replace events.jsonl, summary.json, bootstrap.log and ansible.log.
+  The compatibility ~/.bootstrap.log and journald remain independent.
+  Treat logs as private. Visible output, including echoed input, may be
+  recorded. Never print credentials or include command arguments in events.
+- Ansible runs in a held tab. A private status file reports playbook exit
+  independently of tab lifetime. Focus returns to Bootstrap, and retry
+  replaces the tab. Premature closure is a failed attempt.
+- See [Kitty sessions](https://github.com/kovidgoyal/kitty/blob/master/docs/sessions.rst)
+  and [Fedora util-linux-script](https://packages.fedoraproject.org/pkgs/util-linux/util-linux-script/index.html).
+
 ## Commands
 
 ```sh
 # Run the full bootstrap (interactive menu on a TTY)
 ./bootstrap
+./bootstrap --no-kitty           # use the calling terminal
 ./bootstrap --overview            # read-only Fastfetch and workstation overview
 ./bootstrap --all                 # automatic steps, no menu
 ./bootstrap --only ruby,zsh       # named steps (names = filename minus NN- prefix)
@@ -42,6 +72,8 @@ This repository is a **yadm dotfiles tree** whose payload is a Bash bootstrap or
 bats tests/
 bats tests/ws-install.bats         # standalone installer test suite
 bats tests/bootstrap.bats          # single file
+bats tests/kitty-session.bats
+bash tests/kitty-smoke.sh          # isolated Xvfb, real Kitty, simulated playbook
 bats tests/zsh.bats tests/ruby.bats
 
 # Lint (shellcheck config in .shellcheckrc sources SCRIPTDIR and SCRIPTDIR/..)
