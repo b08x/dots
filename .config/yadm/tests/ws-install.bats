@@ -7,6 +7,7 @@ load helpers
 
 setup() {
   make_env
+  export DISPLAY=:42 TERM=xterm XDG_SESSION_TYPE=x11
   cp "$YADM_SRC/ws-install.sh" "$T/ws-install.sh"
   chmod +x "$T/ws-install.sh"
 }
@@ -224,4 +225,18 @@ EOF
   run bash "$T/ws-install.sh"
   [ "$status" -eq 0 ]
   [ "$(cat "$T/calls")" = 'yadm bootstrap' ]
+}
+
+@test "text console with stale display variables installs without Kitty or script" {
+  printf 'ID=fedora\n' >"$T/os-release"
+  export SYNCOPATED_OS_RELEASE="$T/os-release" ASSUME_YES=1 TERM=linux XDG_SESSION_TYPE=tty
+  mkdir -p "$XDG_DATA_HOME/yadm/repo.git"
+  stub sudo '[[ "$1" == -v ]] || "$@"'
+  stub dnf 'echo "dnf $*" >>"$T/calls"'
+  stub yadm 'echo "yadm $*" >>"$T/calls"'
+  run bash "$T/ws-install.sh"
+  [ "$status" -eq 0 ]
+  grep -Fq 'dnf install -y uv zsh jq @c-development' "$T/calls"
+  ! grep -Eq 'kitty|util-linux-script' "$T/calls"
+  grep -Fxq 'yadm bootstrap' "$T/calls"
 }

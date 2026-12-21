@@ -552,7 +552,9 @@ main() {
   else
     unset BOOT_RUN BOOT_HISTORY BOOT_INNER
     workspace_lock || exit "$RC_FAILED"
-    if (( !OPT_NO_KITTY )) && [[ -t 0 && -t 1 && -n ${DISPLAY:-}${WAYLAND_DISPLAY:-} ]]; then
+    # A Linux console can inherit stale display variables from a login profile.
+    if (( !OPT_NO_KITTY )) && [[ -t 0 && -t 1 && ${TERM:-} != linux &&
+        ${XDG_SESSION_TYPE:-} != tty && -n ${DISPLAY:-}${WAYLAND_DISPLAY:-} ]]; then
       workspace_launch "$YADM_CONFIG_DIR" "$@"
       exit "$?"
     fi

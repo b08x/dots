@@ -4,7 +4,7 @@ This repository is a **yadm dotfiles tree** whose payload is a Bash bootstrap or
 
 ## Structure
 
-- `ws-install.sh` runs standalone on fresh or existing Fedora and AlmaLinux installations. Pipe to Bash. Defaults live at the top because no checkout is available yet. It installs missing yadm, uv, zsh, Kitty, jq and script commands, sets up EPEL and CRB on AlmaLinux, and skips cloning an existing XDG yadm repository. Override the URL with `DOTS_REPO`. DNF upgrades belong to local.yml unless `SYNCOPATED_INSTALLER_UPDATES=1`. Atomic retains its separate staging and reboot flow.
+- `ws-install.sh` runs standalone on fresh or existing Fedora and AlmaLinux installations. Pipe to Bash. Defaults live at the top because no checkout is available yet. It installs missing yadm, uv, zsh and jq commands plus Kitty and script for graphical sessions, sets up EPEL and CRB on AlmaLinux, and skips cloning an existing XDG yadm repository. Override the URL with `DOTS_REPO`. DNF upgrades belong to local.yml unless `SYNCOPATED_INSTALLER_UPDATES=1`. Atomic retains its separate staging and reboot flow.
 - `bootstrap` runs preflight, shell, decrypt and alternates, then executable steps in filename order. The workstation graph in local.json describes local.yml, which handles system provisioning, desktop and system Flatpaks.
 - `bootstrap.d/` runs 02 ansible, 10 zsh, 20 Ruby, 30 uv tools, 40 Cargo, 80 user Flatpaks, 85 VS Code extensions and 90 optional Obsidian. The passwordless sudo and polkit step requires explicit `--only sudoers`, including when other steps run automatically.
 - `scripts/{bootstrap,ansible,user}-defaults.sh` hold package manager and package names, ansible clone/playbook settings and user tool defaults. Keep lists in `files/*.txt`.
@@ -33,7 +33,11 @@ This repository is a **yadm dotfiles tree** whose payload is a Bash bootstrap or
 
 Interactive graphical runs, including --all and --only, open a dedicated
 Kitty window. Help, --overview, --no-kitty, headless runs and automation
-stay inline. The installer reconnects a confirmed piped handoff to /dev/tty.
+stay inline. At init 3 (multi-user.target), run the installer normally.
+A Linux console (TERM=linux or XDG_SESSION_TYPE=tty) takes precedence over
+stale display variables. The installer skips Kitty and script when on a console
+or without a display. Ansible shares the console for password prompts.
+The installer reconnects a confirmed piped handoff to /dev/tty.
 Keep the per-user flock through execution only. A second run reports its owner.
 A required Kitty launch or control failure stops the run.
 
