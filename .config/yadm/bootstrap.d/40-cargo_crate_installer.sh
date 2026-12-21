@@ -34,41 +34,14 @@ CRATES=()
 # ------------------------------------------------------------------------------
 # Terminal Colors (disabled automatically when output is not a TTY)
 # ------------------------------------------------------------------------------
-if [[ -t 1 ]]; then
-    COLOR_BLUE='\033[0;34m'
-    COLOR_GREEN='\033[0;32m'
-    COLOR_YELLOW='\033[0;33m'
-    COLOR_RED='\033[0;31m'
-    COLOR_BOLD='\033[1m'
-    COLOR_RESET='\033[0m'
-else
-    COLOR_BLUE=''
-    COLOR_GREEN=''
-    COLOR_YELLOW=''
-    COLOR_RED=''
-    COLOR_BOLD=''
-    COLOR_RESET=''
-fi
-
 # ------------------------------------------------------------------------------
 # Helper Functions
 # ------------------------------------------------------------------------------
 
-log_info() {
-    printf "%b[INFO]%b %s\n" "$COLOR_BLUE" "$COLOR_RESET" "$1"
-}
-
-log_ok() {
-    printf "%b[ OK ]%b %s\n" "$COLOR_GREEN" "$COLOR_RESET" "$1"
-}
-
-log_warn() {
-    printf "%b[WARN]%b %s\n" "$COLOR_YELLOW" "$COLOR_RESET" "$1"
-}
-
-log_error() {
-    printf "%b[ERR ]%b %s\n" "$COLOR_RED" "$COLOR_RESET" "$1" >&2
-}
+log_info()  { info "$1"; }
+log_ok()    { ok "$1"; }
+log_warn()  { warn "$1"; }
+log_error() { err "$1"; }
 
 print_usage() {
     cat <<EOF
@@ -127,9 +100,9 @@ install_crate() {
     local crate="$1"
 
     if [[ "$BINSTALL_AVAILABLE" == true ]]; then
-        cargo binstall "${BINSTALL_FLAGS[@]}" "$crate"
+        run_item "$crate" cargo binstall "${BINSTALL_FLAGS[@]}" "$crate"
     else
-        cargo install "${CARGO_FLAGS[@]}" "$crate"
+        run_item "$crate" cargo install "${CARGO_FLAGS[@]}" "$crate"
     fi
 }
 
@@ -222,24 +195,15 @@ main() {
 
     # Iterate through each crate and install it
     for crate in "${CRATES[@]}"; do
-        log_info "Installing: $crate"
-
         if install_crate "$crate"; then
-            log_ok "Successfully installed: $crate"
             installed+=("$crate")
             ((installed_count += 1))
         else
-            log_error "Failed to install: $crate"
             failed+=("$crate")
             ((failed_count += 1))
         fi
-        echo
     done
 
-    # Print final summary
-    printf "%b========================================%b\n" "$COLOR_BOLD" "$COLOR_RESET"
-    printf "%bInstallation Summary%b\n" "$COLOR_BOLD" "$COLOR_RESET"
-    printf "%b========================================%b\n" "$COLOR_BOLD" "$COLOR_RESET"
     log_ok "Installed (${installed_count}): ${installed[*]:-none}"
 
     if (( failed_count > 0 )); then

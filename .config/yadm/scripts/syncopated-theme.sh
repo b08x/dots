@@ -119,7 +119,7 @@ paint() {
   text=$*
   {
     if have_gum && [[ -t $fd ]]; then
-      printf '%s%s\e[0m\n' "$(fg "$hex" "$idx")" "$text" | typewriter
+      printf '%s%s\e[0m\n' "$(fg "$hex" "$idx")" "$text"
     else
       printf '%s\n' "$text"
     fi

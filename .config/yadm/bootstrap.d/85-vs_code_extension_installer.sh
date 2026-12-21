@@ -53,21 +53,10 @@ fi
 # Helper Functions
 # ------------------------------------------------------------------------------
 
-log_info() {
-    printf "%b[INFO]%b %s\n" "$COLOR_BLUE" "$COLOR_RESET" "$1"
-}
-
-log_ok() {
-    printf "%b[ OK ]%b %s\n" "$COLOR_GREEN" "$COLOR_RESET" "$1"
-}
-
-log_warn() {
-    printf "%b[WARN]%b %s\n" "$COLOR_YELLOW" "$COLOR_RESET" "$1"
-}
-
-log_error() {
-    printf "%b[ERR ]%b %s\n" "$COLOR_RED" "$COLOR_RESET" "$1" >&2
-}
+log_info()  { info "$1"; }
+log_ok()    { ok "$1"; }
+log_warn()  { warn "$1"; }
+log_error() { err "$1"; }
 
 print_usage() {
     cat <<EOF

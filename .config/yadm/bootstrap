@@ -145,7 +145,7 @@ probe_packages() {
   local pkg
   for pkg in "$@"; do
     if command -v rpm >/dev/null 2>&1; then
-      if ! rpm -q "$pkg" >/dev/null 2>&1; then
+      if ! rpm -q "$pkg" >/dev/null 2>&1 && ! rpm -q --whatprovides "$pkg" >/dev/null 2>&1; then
         printf 'missing %s\n' "$pkg"
       fi
     elif ! "$DNF" list --installed "$pkg" >/dev/null 2>&1; then

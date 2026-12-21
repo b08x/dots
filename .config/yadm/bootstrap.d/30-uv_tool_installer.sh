@@ -22,41 +22,14 @@ APPS=()
 # ------------------------------------------------------------------------------
 # Terminal Colors (disabled automatically when output is not a TTY)
 # ------------------------------------------------------------------------------
-if [[ -t 1 ]]; then
-    COLOR_BLUE='\033[0;34m'
-    COLOR_GREEN='\033[0;32m'
-    COLOR_YELLOW='\033[0;33m'
-    COLOR_RED='\033[0;31m'
-    COLOR_BOLD='\033[1m'
-    COLOR_RESET='\033[0m'
-else
-    COLOR_BLUE=''
-    COLOR_GREEN=''
-    COLOR_YELLOW=''
-    COLOR_RED=''
-    COLOR_BOLD=''
-    COLOR_RESET=''
-fi
-
 # ------------------------------------------------------------------------------
 # Helper Functions
 # ------------------------------------------------------------------------------
 
-log_info() {
-    printf "%b[INFO]%b %s\n" "$COLOR_BLUE" "$COLOR_RESET" "$1"
-}
-
-log_ok() {
-    printf "%b[ OK ]%b %s\n" "$COLOR_GREEN" "$COLOR_RESET" "$1"
-}
-
-log_warn() {
-    printf "%b[WARN]%b %s\n" "$COLOR_YELLOW" "$COLOR_RESET" "$1"
-}
-
-log_error() {
-    printf "%b[ERR ]%b %s\n" "$COLOR_RED" "$COLOR_RESET" "$1" >&2
-}
+log_info()  { info "$1"; }
+log_ok()    { ok "$1"; }
+log_warn()  { warn "$1"; }
+log_error() { err "$1"; }
 
 print_usage() {
     cat <<EOF
@@ -79,9 +52,9 @@ install_app() {
     local app="$1"
 
     if (( ${#UV_FLAGS[@]} > 0 )); then
-        uv tool install "${UV_FLAGS[@]}" "$app"
+        run_item "$app" uv tool install "${UV_FLAGS[@]}" "$app"
     else
-        uv tool install "$app"
+        run_item "$app" uv tool install "$app"
     fi
 }
 
@@ -171,22 +144,13 @@ main() {
 
     # Iterate through each app and install it
     for app in "${APPS[@]}"; do
-        log_info "Installing: $app"
-
         if install_app "$app"; then
-            log_ok "Successfully installed: $app"
             installed+=("$app")
         else
-            log_error "Failed to install: $app"
             failed+=("$app")
         fi
-        echo
     done
 
-    # Print final summary
-    printf "%b========================================%b\n" "$COLOR_BOLD" "$COLOR_RESET"
-    printf "%bInstallation Summary%b\n" "$COLOR_BOLD" "$COLOR_RESET"
-    printf "%b========================================%b\n" "$COLOR_BOLD" "$COLOR_RESET"
     log_ok "Installed (${#installed[@]}): ${installed[*]:-none}"
 
     if (( ${#failed[@]} > 0 )); then

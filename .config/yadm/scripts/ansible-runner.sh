@@ -176,6 +176,26 @@ choose_ansible_branch() {
   choose_selected "Select Ansible branch" "${branches[0]}" "${branches[@]}"
 }
 
+choose_ansible_playbook() {
+  local checkout=$1 preferred=$2 f name
+  local -a playbooks=()
+  for f in "$checkout"/*.yml "$checkout"/*.yaml "$checkout"/playbooks/*.yml "$checkout"/playbooks/*.yaml; do
+    [[ -f $f ]] || continue
+    name=${f#"$checkout"/}
+    if [[ $name == "$preferred" ]]; then
+      playbooks=("$name" "${playbooks[@]}")
+    else
+      playbooks+=("$name")
+    fi
+  done
+  ((${#playbooks[@]})) || { printf '%s\n' "$preferred"; return 0; }
+  if ((${#playbooks[@]} == 1)); then
+    printf '%s\n' "${playbooks[0]}"
+    return 0
+  fi
+  choose_selected "Select Ansible playbook" "${playbooks[0]}" "${playbooks[@]}"
+}
+
 # ensure_checkout CHECKOUT REPO_URL BRANCH [SESSION_LOG]
 # Clone the playbook repo into CHECKOUT, or update an existing checkout with
 # `git pull --ff-only`. Returns RC_OK / RC_FAILED.
@@ -298,6 +318,13 @@ run_ansible_playbook() {
   ensure_checkout "$checkout" "$repo_url" "$branch" "$session_log" || return "${RC_FAILED:-1}"
   export SYNCOPATED_ANSIBLE_RUN_CHECKOUT="$checkout"
 
+  if interactive && [[ ! -v SYNCOPATED_ANSIBLE_PLAYBOOK && ! -v SYNCOPATED_ANSIBLE_PULL_PLAYBOOK ]]; then
+    if ! playbook=$(choose_ansible_playbook "$checkout" "$playbook") || [[ -z $playbook ]]; then
+      err "No Ansible playbook selected"
+      return "$RC_FAILED"
+    fi
+  fi
+
   local -a playbook_args=(-c local)
   if [[ -n $inventory ]]; then
     playbook_args+=(-i "$inventory")
@@ -315,6 +342,14 @@ run_ansible_playbook() {
   fi
   if [[ -n $tags_csv ]]; then
     playbook_args+=(--tags "$tags_csv")
+  fi
+
+  local check_mode="${SYNCOPATED_ANSIBLE_CHECK:-}"
+  if [[ -z $check_mode ]] && interactive; then
+    check_mode=$(choose_selected "Run Ansible in check mode (dry run)?" "no" "no" "yes") || check_mode="no"
+  fi
+  if [[ $check_mode == 1 || $check_mode == yes || $check_mode == true ]]; then
+    playbook_args+=(--check)
   fi
   playbook_args+=("$playbook")
 
@@ -357,7 +392,7 @@ run_ansible_playbook() {
 
 # run_ansible_pull: deprecated alias kept for external callers; use run_ansible_playbook.
 run_ansible_pull() {
-  run_ansible_playbook "$@"
+  run_ansible_playbook -C "$@"
 }
 
 # run_ansible_tags STEP_NAME TAGS_CSV [NEEDS_SUDO] [EXTRA_VARS]
@@ -373,5 +408,5 @@ run_ansible_tags() {
     return "${RC_OK:-0}"
   fi
 
-  run_ansible_playbook "$step_name" "$needs_sudo" "$extra_vars" "$tags_csv"
+  run_ansible_playbook -C "$step_name" "$needs_sudo" "$extra_vars" "$tags_csv"
 }

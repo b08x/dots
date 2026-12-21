@@ -451,3 +451,23 @@ run_menu() { run bash -c 'printf "%b" "$1" | SYNCOPATED_FORCE_INTERACTIVE=1 bash
   grep -q '^script 10-one' "$T/calls"
   ! grep -q '^yadm ' "$T/calls"
 }
+
+@test "ui_progress with UI_OPEN=0 never emits cursor save/restore or 48;5; background sequences" {
+  make_env
+  run bash -c "
+    source '$T/yadm/scripts/syncopated-theme.sh'
+    source '$T/yadm/scripts/bootstrap-ui.sh'
+    UI_ACTIVE=1
+    UI_OPEN=0
+    ui_progress 1 'Running step'
+  "
+  [ "$status" -eq 0 ]
+  [[ $output != *$'\033[s'* ]]
+  [[ $output != *$'\033[u'* ]]
+  [[ $output != *'48;5;'* ]]
+}
+
+@test "bootstrap.d scripts use syncopated-theme helpers instead of raw [INFO] or [OK] prints" {
+  run grep -En '\[(INFO| OK |OK)\]' bootstrap.d/*.sh
+  [ "$status" -ne 0 ]
+}

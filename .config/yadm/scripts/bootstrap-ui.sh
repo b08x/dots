@@ -38,13 +38,15 @@ ui_palette() {
 }
 
 ui_at() {
+  local bg=$BASE
+  (( UI_OPEN )) || bg=$'\033[0m'
   if (( !UI_OPEN )); then
     printf '\033[u\033[%dG' "$((UI_LEFT+$2))"
     (( $1 > 0 )) && printf '\033[%dB' "$1"
-    printf '%s%s' "$BASE" "$3"
+    printf '%s%s' "$bg" "$3"
     return
   fi
-  printf '\033[%d;%dH%s%s' "$((UI_TOP+$1))" "$((UI_LEFT+$2))" "$BASE" "$3"
+  printf '\033[%d;%dH%s%s' "$((UI_TOP+$1))" "$((UI_LEFT+$2))" "$bg" "$3"
 }
 
 ui_enter() {
@@ -140,11 +142,14 @@ ui_preview() {
 
 ui_card() {
   local row=$1 focus=$2 label=$3 detail=$4 badge=${5:-} edge=$DIM mark=' '
+  local fg_reset=$BASE
+  (( UI_OPEN )) || fg_reset=$'\033[0m'
   if ((focus)); then edge=$ACC; mark='>'; fi
+  printf -v label '%-53.53s' "$label"
+  printf -v detail '%-53.53s' "$detail"
   ui_at "$row" 0 "$edge$mark ┌${UI_RULE:2}┐"
   [[ -z $badge ]] || ui_at "$row" 44 "${HOT} $badge "
-  ui_at "$((row+1))" 2 "$edge│ ${BASE}$label"
-  printf -v detail '%-53.53s' "$detail"
+  ui_at "$((row+1))" 2 "$edge│ ${fg_reset}$label"
   ui_at "$((row+2))" 2 "$edge│ ${DIM}$detail"
   ui_at "$((row+1))" 59 "$edge│"
   ui_at "$((row+2))" 59 "$edge│"
@@ -236,27 +241,34 @@ ui_select() {
   return 0
 }
 
-# Render in the alternate screen during read-only probes. For interactive
-# commands print above their output, without capturing stdin or credentials.
+# Render full cards in the alternate screen during read-only probes.
+# For inline execution (UI_OPEN=0), print a compact left-aligned header
+# so scrollback stays clean and survives tiling window splits.
 ui_progress() {
-  local phase=$1 detail=$2 first='Prerequisites checked' second='Waiting for setup' third='Waiting for results'
+  local phase=$1 detail=$2
   (( UI_ACTIVE )) && ui_size || return 0
-  local UI_TOP=1
+
+  if (( !UI_OPEN )); then
+    local tag
+    case $phase in
+      0) tag='01 Prepare' ;;
+      1) tag='02 Configure' ;;
+      2) tag='03 Results' ;;
+    esac
+    printf '\n%s▶ %s%s · %s\033[0m\n' "$ACC" "$tag" "$DIM" "$detail"
+    return 0
+  fi
+
+  local first='Prerequisites checked' second='Waiting for setup' third='Waiting for results'
+  local UI_TOP=$(( (UI_ROWS-14)/2+1 ))
   case $phase in
     0) first=$detail ;;
     1) second=$detail ;;
     2) second='Finished processing steps'; third=$detail ;;
   esac
-  if (( UI_OPEN )); then
-    if [[ ${3:-} != update ]]; then printf '%s\033[2J' "$BASE"; fi
-    UI_TOP=$(( (UI_ROWS-14)/2+1 ))
-  else
-    printf '%.0s\n' {1..14}
-    printf '\033[14A\033[s'
-  fi
+  if [[ ${3:-} != update ]]; then printf '%s\033[2J' "$BASE"; fi
   ui_card 0 "$((phase==0))" '01  Prepare' "$first"
   ui_card 5 "$((phase==1))" '02  Configure' "${second:0:53}"
   ui_card 10 "$((phase==2))" '03  Results' "$third"
-  (( UI_OPEN )) || printf '\033[u\033[14B\r'
   printf '\033[0m'
 }
