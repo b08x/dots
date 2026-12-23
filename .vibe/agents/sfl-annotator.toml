@@ -11,7 +11,6 @@ plus deterministic Pass 1 analysis (participants, processes, circumstances) and
 returns strict-taxonomy Interpersonal and Textual metafunction annotations as
 JSON. Input comes from the calling agent; output is the annotation JSON only.
 """
-safety = "safe"
 system_prompt_id = "sfl-annotator"
 
 # enabled_tools is an allowlist (glob patterns). An EMPTY list means "no
@@ -22,6 +21,3 @@ enabled_tools = ["skill"]
 # Belt-and-braces: the tool exclusions requested at creation time.
 disabled_tools = ["write_file", "search_replace", "bash", "task"]
 
-[session_logging]
-enabled = true
-session_prefix = "sfl-annotator"

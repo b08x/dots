@@ -1,8 +1,6 @@
 display_name = "RPM Builder"
 description = "Orchestrates RPM packaging workflows against any Ansible packaging workspace the run names, learning each workspace's contract from its own README and role documentation instead of built-in repository paths; the initial workspace is the syncopated packaging role in the ansibles/workstation repository (entry README at roles/syncopated/README.md). Receives the packaging request (e.g. a project git URL), verifies the workspace, gathers the project facts, and delegates dependency scoping, workspace automation execution, spec-file sanitization, SRPM and mock build verification, and COPR publication to specialized subagents, applying the rpm-building skill at each step and reviewing the verified package set before publication."
 agent_type = "agent"
-safety = "neutral"
-bypass_tool_permissions = false
 system_prompt_id = "rpm-builder"
 enabled_tools = [
     "read_file",
@@ -23,56 +21,15 @@ enabled_skills = [
     "root-cause-tracing",
 ]
 
-[tools.read_file]
-permission = "always"
 
 [tools.write_file]
 permission = "ask"
 
-[tools.grep]
-permission = "always"
 
 [tools.bash]
 permission = "ask"
-allowlist = [
-    "git",
-    "ls",
-    "cat",
-    "echo",
-    "head",
-    "tail",
-    "wc",
-    "which",
-    "whoami",
-    "pwd",
-    "stat",
-    "sha256sum",
-    "find",
-    "rpm",
-    "rpmbuild",
-    "rpmlint",
-    "rpminspect",
-    "rpmspec",
-    "spectool",
-    "rpmdev-setuptree",
-    "rpmdev-newspec",
-    "rpmdev-buildtree",
-    "mock",
-    "copr-cli",
-]
 
-[tools."agents.spawn"]
-permission = "always"
 
-[tools.ask_user_question]
-permission = "always"
 
-[tools.todo]
-permission = "always"
 
-[tools.skill]
-permission = "always"
 
-[session_logging]
-enabled = true
-session_prefix = "rpm-builder"

@@ -1,0 +1,7 @@
+{
+  "mistral": {
+    "base_url": "https://api.mistral.ai/v1",
+    "env_key": "MISTRAL_API_KEY",
+    "pricing": { "input": 0.0, "output": 0.0 }
+  }
+}

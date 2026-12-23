@@ -16,7 +16,7 @@ api_write_timeout = 30.0
 api_pool_timeout = 10.0
 vibe_base_url = "https://chat.mistral.ai"
 vibe_code_sessions_base_url = "https://chat.mistral.ai"
-active_model = "magistral-medium"
+active_model = "zai-glm-5-3"
 allowed_models = []
 auto_compact_threshold = 200000
 compaction_max_output_tokens = 16000
@@ -63,7 +63,7 @@ show_thinking_nodes = true
 show_subagent_status_list = true
 experimental_enable_tab_status = true
 voice_mode_enabled = true
-narrator_enabled = true
+narrator_enabled = false
 active_transcribe_model = "voxtral-realtime"
 active_tts_model = "voxtral-tts"
 applied_migrations = [
@@ -72,6 +72,10 @@ applied_migrations = [
 experimental_enable_document_library_connector = true
 experimental_enable_registry_skills = true
 experimental_enable_local_projects = true
+disabled_plugins = [
+    "agent-eval-workflow",
+    "ruby-craft-workflow",
+]
 
 [[tts_models]]
 name = "voxtral-mini-tts-latest"
@@ -358,6 +362,13 @@ denylist_standalone = [
 sensitive_patterns = [
     "sudo",
 ]
+allowlist_extra = [
+    "vibe-path:exact:/home/b08x/WorkspaceV3/Syncopated/ansibles/workstation",
+    "vibe-path:exact:/home/b08x/WorkspaceV3/Syncopated/ansibles/workstation/inventory/host_vars/example.yml.example",
+    "vibe-path:exact:/home/b08x/WorkspaceV3/Syncopated/ansibles/workstation/playbooks",
+    "vibe-path:exact:/home/b08x/WorkspaceV3/Syncopated/ansibles/workstation/roles",
+    "vibe-path:exact:/home/b08x/WorkspaceV3/Syncopated/ansibles/workstation/roles/sway*",
+]
 
 [tools.git_bash]
 permission = "ask"
@@ -474,6 +485,8 @@ name = "codebase-memory-mcp"
 transport = "stdio"
 command = "/home/b08x/.local/bin/codebase-memory-mcp"
 args = []
+disabled_tools = []
+disabled = false
 
 [[mcp_servers]]
 name = "context7"
