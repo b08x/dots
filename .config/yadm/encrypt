@@ -18,3 +18,4 @@
 .config/kitty/manage-controller.passwd
 .vibe/config/yaml
 .local/share/com.pais.handy/settings_store.json
+.config/rclone/rclone.conf
