@@ -1,0 +1,7 @@
+new_tab Bootstrap
+layout splits
+launch --title=Bootstrap bash "@ROOT@/scripts/kitty-session.sh" main
+launch --keep-focus --location=hsplit --bias=25 --title=Log --hold bash "@ROOT@/scripts/bootstrap-log.sh"
+focus_matching_window title:^Bootstrap$
+launch --keep-focus --location=vsplit --bias=33 --title=Status --hold bash "@ROOT@/scripts/bootstrap-dashboard.sh"
+focus_matching_window title:^Bootstrap$

@@ -1,8 +1,8 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "skills": [
-    "/home/b08x/WorkspaceV3/Syncopated/ruth-agent-workflow/skills",
-    "~/.syncopated/skills"
+    "/home/b08x/WorkspaceV3/Syncopated/agent-skills",
+    "~/.agents/skills"
   ],
   "mcp": {
     "context7": {
