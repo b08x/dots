@@ -12,6 +12,7 @@ set -uo pipefail
 # shellcheck source=../scripts/syncopated-theme.sh
 source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../scripts/syncopated-theme.sh" || exit 1
 DEFAULT_FILE="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../files/uv-tools.txt"
+SYSTEM_PYTHON=${SYNCOPATED_SYSTEM_PYTHON:-/usr/bin/python3}
 
 # Optional extra flags passed to `uv tool install`.
 UV_FLAGS=()
@@ -45,6 +46,33 @@ Arguments:
                    Blank lines and '#' comments are ignored.
                    If omitted, the script installs $DEFAULT_FILE.
 EOF
+}
+
+# Ensure the system Python version is installed via uv if not already managed by uv.
+ensure_uv_python() {
+    if [[ ! -x "$SYSTEM_PYTHON" ]]; then
+        log_warn "System Python not found at $SYSTEM_PYTHON; skipping uv python install."
+        return 0
+    fi
+
+    local version_output version
+    version_output=$("$SYSTEM_PYTHON" --version 2>&1) || {
+        log_warn "Could not read version from $SYSTEM_PYTHON; skipping uv python install."
+        return 0
+    }
+    version=$(awk '{print $2}' <<<"$version_output")
+    if [[ ! "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+        log_warn "Unrecognized Python version '$version_output' from $SYSTEM_PYTHON; skipping uv python install."
+        return 0
+    fi
+
+    if uv python find --managed-python "$version" >/dev/null 2>&1; then
+        log_info "Python $version is already installed via uv."
+        return 0
+    fi
+
+    log_info "Python $version not detected in uv; installing..."
+    run_item "Python $version" uv python install "$version"
 }
 
 # Install a single Python CLI tool using `uv tool install`
@@ -126,6 +154,11 @@ main() {
 
     if ! command -v uv >/dev/null 2>&1; then
         log_error "Missing bootstrap prerequisite: uv"
+        exit "$RC_FAILED"
+    fi
+
+    if ! ensure_uv_python; then
+        log_error "Failed to install Python via uv."
         exit "$RC_FAILED"
     fi
 
