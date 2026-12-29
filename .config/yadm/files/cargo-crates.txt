@@ -1,3 +1,6 @@
+# mdfried
+#cbonsai
+bandwhich
 bat
 bottom
 choose
@@ -5,22 +8,20 @@ dua-cli
 eza
 fd-find
 git-cliff
+gitlogue
 gitui
 gping
-just-lsp
 just
+just-lsp
 llmfit
-# mdfried
+mdbook
 resvg
 ripgrep
 sd
-weathr
-bandwhich
-trippy
-mdbook
-gitlogue
-uncomment
-#cbonsai
 tarts
+trippy
+uncomment
+weathr
 wrestic
-yazi
+yazi-cli
+yazi-fm
