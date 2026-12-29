@@ -281,7 +281,7 @@ ensure_checkout() {
 # run_ansible_playbook STEP_NAME [NEEDS_SUDO] [EXTRA_VARS] [TAGS_CSV]
 # Clones (or ff-only updates) the playbook repo into the cache checkout, then
 # runs ansible-playbook -c local against the playbook (PLAYBOOK, default
-# local.yml). When TAGS_CSV is omitted or empty, runs the full playbook
+# playbooks/workstation.yml). When TAGS_CSV is omitted or empty, runs the full playbook
 # (no --tags). When TAGS_CSV is provided, passes --tags TAGS_CSV.
 run_ansible_playbook() {
   local step_name=${1:-ansible}

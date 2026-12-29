@@ -62,7 +62,7 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   run bash -c 'source "$1"; run_ansible_tags "test" "common,tools" 0' _ "$T/yadm/scripts/ansible-runner.sh"
   [ "$status" -eq 0 ]
   grep -Fq "git clone --branch development -- https://gitlab.com/syncopatedX/workstation.git $(co)" "$T/calls"
-  grep -Fq "ansible-playbook -c local -i $(host), --tags common,tools local.yml" "$T/calls"
+  grep -Fq "ansible-playbook -c local -i $(host), --tags common,tools playbooks/workstation.yml" "$T/calls"
 }
 
 @test "ansible-runner exports callback, inventory enabled, and step-specific log path" {
@@ -186,7 +186,7 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   export SUDO_N_RC=1
   run bash -c 'source "$1"; run_ansible_tags "priv" "system" 1' _ "$T/yadm/scripts/ansible-runner.sh"
   [ "$status" -eq 0 ]
-  grep -Fq "ansible-playbook -c local -i $(host), --ask-become-pass --tags system local.yml" "$T/calls"
+  grep -Fq "ansible-playbook -c local -i $(host), --ask-become-pass --tags system playbooks/workstation.yml" "$T/calls"
 }
 
 @test "ansible-runner passes --ask-become-pass when needs_sudo=1 even if sudo -n true succeeds" {
@@ -238,7 +238,7 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   WAYLAND_DISPLAY="wayland-0" run bash -c 'source "$1"; run_ansible_tags "termtest" "common" 0' _ "$T/yadm/scripts/ansible-runner.sh"
   [ "$status" -eq 0 ]
   grep -Fq "ptyxis -s --title Ansible Playbook - termtest -- bash " "$T/calls"
-  grep -Fq "ansible-playbook -c local -i $(host), --tags common local.yml" "$T/calls"
+  grep -Fq "ansible-playbook -c local -i $(host), --tags common playbooks/workstation.yml" "$T/calls"
 }
 
 @test "ansible-runner creates session log and forwards to systemd-cat inside terminal" {
@@ -258,33 +258,33 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   [ "$status" -eq 0 ]
   ! grep -q "ptyxis" "$T/calls"
   grep -Fq "git clone --branch development -- https://gitlab.com/syncopatedX/workstation.git $(co)" "$T/calls"
-  grep -Fq "ansible-playbook -c local -i $(host), --tags common local.yml" "$T/calls"
+  grep -Fq "ansible-playbook -c local -i $(host), --tags common playbooks/workstation.yml" "$T/calls"
 }
 
 @test "ansible-runner passes --extra-vars when extra_vars is provided" {
   run bash -c 'source "$1"; run_ansible_tags "test" "common" 0 "desktop_environment=gnome"' _ "$T/yadm/scripts/ansible-runner.sh"
   [ "$status" -eq 0 ]
-  grep -Fq -- "--extra-vars desktop_environment=gnome --tags common local.yml" "$T/calls"
+  grep -Fq -- "--extra-vars desktop_environment=gnome --tags common playbooks/workstation.yml" "$T/calls"
 }
 
 @test "ansible-runner respects SYNCOPATED_ANSIBLE_EXTRA_VARS override" {
   export SYNCOPATED_ANSIBLE_EXTRA_VARS="custom_var=1"
   run bash -c 'source "$1"; run_ansible_tags "test" "common" 0' _ "$T/yadm/scripts/ansible-runner.sh"
   [ "$status" -eq 0 ]
-  grep -Fq -- "--extra-vars custom_var=1 --tags common local.yml" "$T/calls"
+  grep -Fq -- "--extra-vars custom_var=1 --tags common playbooks/workstation.yml" "$T/calls"
 }
 
 @test "ansible-runner run_ansible_playbook executes full playbook without tags by default" {
   run bash -c 'source "$1"; run_ansible_playbook "test" 0' _ "$T/yadm/scripts/ansible-runner.sh"
   [ "$status" -eq 0 ]
-  grep -Fq "ansible-playbook -c local -i $(host), local.yml" "$T/calls"
+  grep -Fq "ansible-playbook -c local -i $(host), playbooks/workstation.yml" "$T/calls"
   ! grep -q -- "--tags" "$T/calls"
 }
 
 @test "ansible-runner run_ansible_playbook includes tags when specified" {
   run bash -c 'source "$1"; run_ansible_playbook "test" 0 "" "common,tools"' _ "$T/yadm/scripts/ansible-runner.sh"
   [ "$status" -eq 0 ]
-  grep -Fq -- "--tags common,tools local.yml" "$T/calls"
+  grep -Fq -- "--tags common,tools playbooks/workstation.yml" "$T/calls"
 }
 
 # --- 02-ansible consolidated step tests ---
@@ -294,19 +294,19 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   run_pull
   [ "$status" -eq 0 ]
   grep -q -- "--ask-become-pass" "$T/calls"
-  grep -Fq -- "--extra-vars desktop_environment=gnome local.yml" "$T/calls"
-  grep -q "local.yml" "$T/calls"
+  grep -Fq -- "--extra-vars desktop_environment=gnome playbooks/workstation.yml" "$T/calls"
+  grep -q "playbooks/workstation.yml" "$T/calls"
   ! grep -q -- "--tags" "$T/calls"
   [ "$(grep -c '^ansible-playbook ' "$T/calls")" -eq 1 ]
   [ "$(grep -c '^git clone ' "$T/calls")" -eq 1 ]
-  grep -Fq "ansible-playbook -c local -i $(host), --ask-become-pass --extra-vars desktop_environment=gnome local.yml" "$T/calls"
+  grep -Fq "ansible-playbook -c local -i $(host), --ask-become-pass --extra-vars desktop_environment=gnome playbooks/workstation.yml" "$T/calls"
 }
 
 @test "02-ansible runs full playbook without tag selection regardless of hardware flags" {
   export SYNCOPATED_GPU_DETECTED=0 SYNCOPATED_KVM_DETECTED=0 SYNCOPATED_DESKTOP=gnome
   run_pull
   [ "$status" -eq 0 ]
-  grep -q "local.yml" "$T/calls"
+  grep -q "playbooks/workstation.yml" "$T/calls"
   ! grep -q -- "--tags" "$T/calls"
 }
 
@@ -314,7 +314,7 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   export SYNCOPATED_GPU_DETECTED=1 SYNCOPATED_KVM_DETECTED=1 SYNCOPATED_DESKTOP=shell
   run_pull
   [ "$status" -eq 0 ]
-  grep -q "local.yml" "$T/calls"
+  grep -q "playbooks/workstation.yml" "$T/calls"
   ! grep -q -- "--extra-vars" "$T/calls"
   ! grep -q -- "--tags" "$T/calls"
   [[ $output == *"headless"* ]]
@@ -324,7 +324,7 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   export SYNCOPATED_ANSIBLE_TAGS="common,networking"
   run_pull
   [ "$status" -eq 0 ]
-  grep -Fq -- "--tags common,networking local.yml" "$T/calls"
+  grep -Fq -- "--tags common,networking playbooks/workstation.yml" "$T/calls"
 }
 
 @test "02-ansible passes desktop_environment from SYNCOPATED_DESKTOP_UI_ENVIRONMENT" {
@@ -333,7 +333,7 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   run_pull
   [ "$status" -eq 0 ]
   grep -Fq -- "--extra-vars desktop_environment=cosmic" "$T/calls"
-  grep -q "local.yml" "$T/calls"
+  grep -q "playbooks/workstation.yml" "$T/calls"
   ! grep -q -- "--tags" "$T/calls"
 }
 
@@ -354,7 +354,7 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   [ "$status" -eq 0 ]
   ! grep -q -- "--ask-become-pass" "$T/calls"
   ! grep -q -- "--tags" "$T/calls"
-  grep -q "local.yml" "$T/calls"
+  grep -q "playbooks/workstation.yml" "$T/calls"
 }
 
 @test "02-ansible fails when the playbook exits non-zero" {
@@ -369,7 +369,7 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   WAYLAND_DISPLAY="wayland-0" SYNCOPATED_GPU_DETECTED=1 SYNCOPATED_KVM_DETECTED=1 SYNCOPATED_DESKTOP=gnome run_pull
   [ "$status" -eq 0 ]
   grep -Fq "kitty --title Ansible Playbook - ansible bash " "$T/calls"
-  grep -Fq "ansible-playbook -c local -i $(host), --ask-become-pass --extra-vars desktop_environment=gnome local.yml" "$T/calls"
+  grep -Fq "ansible-playbook -c local -i $(host), --ask-become-pass --extra-vars desktop_environment=gnome playbooks/workstation.yml" "$T/calls"
   [ -f "$HOME/.cache/syncopated/ansible-ansible-session.log" ]
   grep -q "ansible-playbook finished" "$HOME/.cache/syncopated/ansible-ansible-session.log"
 }

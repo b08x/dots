@@ -8,7 +8,7 @@
 # (-K), to converge the full workstation configuration.
 #
 # Hardware and subsystem capabilities (KVM, GPU, containers, desktop UI) are
-# evaluated natively by local.yml pre-flight tasks.
+# evaluated natively by playbooks/workstation.yml pre-flight tasks.
 #
 # Desktop environment override: SYNCOPATED_DESKTOP_UI_ENVIRONMENT
 # (leading SYNCOPATED_DESKTOP / detect_desktop).

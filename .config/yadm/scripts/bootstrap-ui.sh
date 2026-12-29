@@ -124,7 +124,7 @@ ui_preview() {
     ui_at "$r" 59 "${ACC}│"
   done
   ui_at 10 3 "${ACC}"$'\033[1m# Syncopated'
-  ui_at 11 3 $'\033[1mWorkstation '"${BASE}"$'\033[3msetup  '"${HOT}"$'\033[23m`local.yml`'
+  ui_at 11 3 $'\033[1mWorkstation '"${BASE}"$'\033[3msetup  '"${HOT}"$'\033[23m`playbooks/workstation.yml`'
   ui_at 13 3 "${HOT}•${BASE} User tools"
   ui_at 14 3 "${HOT}1.${BASE} Check prerequisites"
   ui_at 15 3 "${HOT}2.${BASE} Apply configuration"
