@@ -8,4 +8,5 @@ ZOXIDE_URL=${SYNCOPATED_ZOXIDE_URL:-https://raw.githubusercontent.com/ajeetdsouz
 SYSTEM_OMZ=${SYNCOPATED_SYSTEM_OMZ:-/usr/share/oh-my-zsh}
 
 BINSTALL_URL=https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh
+RUSTUP_URL=${SYNCOPATED_RUSTUP_URL:-https://sh.rustup.rs}
 CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-4}

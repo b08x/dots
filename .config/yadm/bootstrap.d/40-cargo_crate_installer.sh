@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# bootstrap: needs-sudo
 # 40-cargo_crate_installer.sh [options] [manifest] uses the default list in files/ when omitted.
 
 set -uo pipefail
@@ -11,6 +12,8 @@ set -uo pipefail
 # Default list of crates to install when no input file is provided.
 # shellcheck source=../scripts/syncopated-theme.sh
 source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../scripts/syncopated-theme.sh" || exit 1
+# shellcheck source=../scripts/bootstrap-defaults.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../scripts/bootstrap-defaults.sh" || exit 1
 # shellcheck source=../scripts/user-defaults.sh
 source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../scripts/user-defaults.sh" || exit 1
 export CARGO_BUILD_JOBS
@@ -70,12 +73,93 @@ install_cargo_binstall_if_missing() {
         "$BINSTALL_URL" | bash
 }
 
+# Install Cargo via dnf (Fedora 44).
+install_cargo_dnf() {
+    if ! command -v "$DNF" >/dev/null 2>&1; then
+        log_error "Package manager '$DNF' not found."
+        return 1
+    fi
+    run_item "cargo" sudo "$DNF" install -y cargo
+}
+
+# Install Cargo via rustup (AlmaLinux EL10).
+install_cargo_rustup() {
+    if ! command -v curl >/dev/null 2>&1; then
+        log_error "curl is required to install Rust via rustup."
+        return 1
+    fi
+    # shellcheck disable=SC2016
+    if run_item "rustup" bash -c 'curl --proto "=https" --tlsv1.2 -sSf "$1" | sh -s -- -y' _ "$RUSTUP_URL"; then
+        if [[ -f "$HOME/.cargo/env" ]]; then
+            # shellcheck disable=SC1091
+            source "$HOME/.cargo/env"
+        fi
+        if [[ ":$PATH:" != *":$HOME/.cargo/bin:"* ]]; then
+            export PATH="$PATH:$HOME/.cargo/bin"
+        fi
+        return 0
+    fi
+    return 1
+}
+
+# Offer to install Cargo based on the detected distribution and version.
+# Returns 0 if Cargo is installed and available, RC_SKIPPED if declined/unsupported,
+# or 1 if installation failed.
+offer_install_cargo() {
+    local distro version_id method label choice
+    distro=$(detect_distro)
+    version_id=$(os_field VERSION_ID 2>/dev/null || true)
+
+    if [[ "$distro" == "fedora" && "$version_id" == "44" ]]; then
+        method="dnf"
+        label="dnf (Fedora 44)"
+    elif [[ "$distro" == "almalinux" && ( "$version_id" == "10" || "$version_id" == 10.* ) ]]; then
+        method="rustup"
+        label="rustup (AlmaLinux EL10)"
+    else
+        log_info "Install Rust and Cargo via https://rustup.rs/ and try again."
+        return "$RC_SKIPPED"
+    fi
+
+    if ! interactive; then
+        log_info "Non-interactive mode: skipping Cargo installation ($label)."
+        return "$RC_SKIPPED"
+    fi
+
+    choice=$(choose "Cargo is not installed. Install Cargo via $label?" "Yes" "No") || return "$RC_SKIPPED"
+    if [[ "$choice" != "Yes" ]]; then
+        log_info "Skipping Cargo installation."
+        return "$RC_SKIPPED"
+    fi
+
+    log_info "Installing Cargo via $label..."
+    case "$method" in
+        dnf)
+            install_cargo_dnf || return 1
+            ;;
+        rustup)
+            install_cargo_rustup || return 1
+            ;;
+    esac
+
+    if ! command -v cargo >/dev/null 2>&1; then
+        log_error "Cargo installation completed, but 'cargo' is still not in PATH."
+        return 1
+    fi
+
+    log_ok "Cargo installed successfully."
+    return 0
+}
+
 # Verify that Cargo is available in PATH and check for cargo-binstall
 check_dependencies() {
     if ! command -v cargo >/dev/null 2>&1; then
         log_error "Cargo is not installed or not in your PATH."
-        log_info "Install Rust and Cargo via https://rustup.rs/ and try again."
-        exit "$RC_SKIPPED"
+        local rc=0
+        offer_install_cargo || rc=$?
+        if (( rc != 0 )); then
+            exit "$rc"
+        fi
     fi
 
     if [[ "$USE_BINSTALL" == true ]]; then
