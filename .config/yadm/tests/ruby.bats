@@ -27,6 +27,14 @@ elif [ "$1" = "global" ]; then
   fi
 elif [ "$1" = "install" ]; then
   echo "rbenv install $2" >>"$T/calls"
+  case "$2" in
+    --list) printf "%s\n" "  3.4.8" "  4.0.4" "  jruby-10.0.0"; exit 0 ;;
+    --list-all) printf "%s\n" "  3.2.1" "  jruby-10.0.0"; exit 0 ;;
+  esac
+  if [[ $2 == "${FAIL_ONCE:-}" && ! -f $T/failed ]]; then
+    touch "$T/failed"
+    exit 1
+  fi
   echo "$2" >>"$T/versions"
   mkdir -p "$RBENV_ROOT/versions/$2"
 elif [ "$1" = "rehash" ]; then
@@ -247,42 +255,53 @@ run_ruby() { run bash "$T/yadm/bootstrap.d/05-ruby.sh" </dev/null; }
   grep -q '^rbenv install 4.0.4' "$T/calls"
 }
 
-@test "prompts interactively when system Ruby >= 4.0.0 is present and chooses system for global" {
-  stub ruby 'echo "ruby 4.0.7 (2026-09-15) [x86_64-linux]"'
-  echo "system" >"$T/global"
-  stub gum 'echo "gum $*" >>"$T/calls"
-if [ "$1" = "choose" ]; then
-  echo "system (System Ruby 4.0.7)"
-fi
-exit 0'
-  export SYNCOPATED_FORCE_INTERACTIVE=1
-  run bash "$T/yadm/bootstrap.d/05-ruby.sh" </dev/null
-  [ "$status" -eq 2 ]
-  grep -q "gum choose --header Select global Ruby version: system (System Ruby 4.0.7) rbenv (Ruby 4.0.4)" "$T/calls"
-  [[ $output == *"Using system Ruby 4.0.7"* ]]
-  ! grep -q '^rbenv install' "$T/calls"
+@test "keep uses the existing global even with newer system Ruby" {
+  stub ruby 'echo "ruby 4.0.7"'
+  : >"$T/installed"
+  SYNCOPATED_FORCE_INTERACTIVE=1 run bash "$T/yadm/bootstrap.d/05-ruby.sh" <<<1
+  [ "$status" -eq 0 ]
+  grep -q '^RBENV_VERSION=4.0.4 gem install' "$T/calls"
+  ! grep -q '^rbenv global' "$T/calls"
 }
 
-@test "prompts interactively when system Ruby >= 4.0.0 is present and chooses rbenv for global" {
-  stub ruby 'echo "ruby 4.0.7 (2026-09-15) [x86_64-linux]"'
-  echo "system" >"$T/global"
-  : >"$T/versions"
-  stub gum 'echo "gum $*" >>"$T/calls"
-if [ "$1" = "choose" ]; then
-  echo "rbenv (Ruby 4.0.4)"
-elif [ "$1" = "spin" ]; then
-  shift
-  while [ "$1" != "--" ]; do shift; done
-  shift
-  "$@"
-fi
-exit 0'
-  export SYNCOPATED_FORCE_INTERACTIVE=1
-  run bash "$T/yadm/bootstrap.d/05-ruby.sh" </dev/null
+@test "stable menu marks installed versions and allows an older system global" {
+  stub ruby 'echo "ruby 3.3.0"'
+  : >"$T/installed"
+  SYNCOPATED_FORCE_INTERACTIVE=1 run bash "$T/yadm/bootstrap.d/05-ruby.sh" <<<$'4\n1\n1,2\n1'
   [ "$status" -eq 0 ]
-  grep -q "gum choose --header Select global Ruby version: system (System Ruby 4.0.7) rbenv (Ruby 4.0.4)" "$T/calls"
-  grep -q '^rbenv install 4.0.4' "$T/calls"
-  grep -q '^rbenv global 4.0.4' "$T/calls"
+  [[ $output == *"4.0.4 (installed)"* && $output != *jruby* ]]
+  grep -qx "rbenv install 3.4.8" "$T/calls"
+  ! grep -qx "rbenv install 4.0.4" "$T/calls"
+  grep -qx "rbenv global system" "$T/calls"
+  grep -q '^RBENV_VERSION=system gem install' "$T/calls"
+}
+
+@test "expanded menu retries only failures after finishing the batch" {
+  FAIL_ONCE=3.2.1 SYNCOPATED_FORCE_INTERACTIVE=1 run bash "$T/yadm/bootstrap.d/05-ruby.sh" <<<$'2\n2\n1,2\n1'
+  [ "$status" -eq 0 ]
+  [ "$(grep '^rbenv install [^-]' "$T/calls")" = $'rbenv install 3.2.1\nrbenv install jruby-10.0.0\nrbenv install 3.2.1' ]
+  ! grep -q '^rbenv global' "$T/calls"
+}
+
+@test "skip excludes failed builds from the global menu" {
+  FAIL_ONCE=3.2.1 SYNCOPATED_FORCE_INTERACTIVE=1 run bash "$T/yadm/bootstrap.d/05-ruby.sh" <<<$'4\n2\n1,2\n2\n2'
+  [ "$status" -eq 0 ]
+  grep -qx "rbenv global jruby-10.0.0" "$T/calls"
+  [[ ${output##*Select global Ruby} != *3.2.1* ]]
+}
+
+@test "automatic batch continues after failure and reports failure" {
+  FAIL_ONCE=3.2.1 SYNCOPATED_RUBY_VERSIONS=3.2.1,3.4.8 SYNCOPATED_RUBY_GLOBAL=3.4.8 run_ruby
+  [ "$status" -eq 1 ]
+  grep -qx "rbenv global 3.4.8" "$T/calls"
+}
+
+@test "interactive --all uses automatic selection" {
+  stub ruby 'echo "ruby 4.0.7"'
+  SYNCOPATED_FORCE_INTERACTIVE=1 SYNCOPATED_BOOTSTRAP_ALL=1 run_ruby
+  [ "$status" -eq 0 ]
+  grep -qx "rbenv global system" "$T/calls"
+  [[ $output != *"Ruby environment"* ]]
 }
 
 @test "--global=system sets global to system Ruby" {
@@ -399,3 +418,22 @@ exit 0'
 
 
 
+
+@test "Gum can change the global without installing anything" {
+  stub ruby 'echo "ruby 3.3.0"'
+  stub gum 'case "$3" in
+    "Ruby environment") echo "Change global Ruby" ;;
+    "Select global Ruby") echo system ;;
+  esac'
+  SYNCOPATED_FORCE_INTERACTIVE=1 run_ruby
+  [ "$status" -eq 0 ]
+  grep -qx "rbenv global system" "$T/calls"
+  ! grep -q "rbenv install" "$T/calls"
+}
+
+@test "automatic probe ignores inherited rbenv selection" {
+  stub ruby '[[ $RBENV_VERSION == system ]] && echo "ruby 4.0.7"'
+  RBENV_VERSION=3.2.1 run_ruby
+  [ "$status" -eq 0 ]
+  grep -qx "rbenv global system" "$T/calls"
+}

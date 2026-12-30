@@ -503,3 +503,13 @@ run_menu() { run bash -c 'printf "%b" "$1" | SYNCOPATED_FORCE_INTERACTIVE=1 bash
     ! grep -q 'script 10-one.sh' "$T/calls"
   done
 }
+
+@test "only --all passes automatic mode to the Ruby step" {
+  printf '%s\n' '#!/bin/bash' 'echo "$SYNCOPATED_BOOTSTRAP_ALL" >>"$T/modes"' >"$T/yadm/bootstrap.d/05-ruby.sh"
+  chmod +x "$T/yadm/bootstrap.d/05-ruby.sh"
+  run bash "$T/yadm/bootstrap" --all </dev/null
+  [ "$status" -eq 0 ]
+  run bash "$T/yadm/bootstrap" --only ruby </dev/null
+  [ "$status" -eq 0 ]
+  [ "$(cat "$T/modes")" = $'1\n0' ]
+}

@@ -8,8 +8,9 @@
 # Ensures required system development dependencies and ruby-build packages
 # are installed via dnf before configuring Ruby or installing gems.
 # Choose global Ruby version interactively or configure via:
-#   --global system|rbenv
-#   SYNCOPATED_RUBY_GLOBAL=system|rbenv
+#   --global system|rbenv|VERSION
+#   SYNCOPATED_RUBY_GLOBAL=system|rbenv|VERSION
+#   SYNCOPATED_RUBY_VERSIONS=VERSION[,VERSION...] for additional installs
 #   USE_RBENV=1 / --rbenv (compiles and selects rbenv Ruby)
 #   --skip-deps / SYNCOPATED_RUBY_SKIP_DEPS=1
 #
@@ -170,47 +171,6 @@ want_rbenv() {
   return 1
 }
 
-resolve_global_mode() {
-  local target="${OPT_GLOBAL:-${SYNCOPATED_RUBY_GLOBAL:-${RUBY_GLOBAL:-}}}"
-  case "$target" in
-    system)
-      echo "system"
-      return 0
-      ;;
-    rbenv|"$RUBY_VERSION_WANTED")
-      echo "rbenv"
-      return 0
-      ;;
-  esac
-
-  if want_rbenv; then
-    echo "rbenv"
-    return 0
-  fi
-
-  if ! has_system_ruby_4; then
-    echo "rbenv"
-    return 0
-  fi
-
-  if interactive; then
-    local sys_ver choice
-    sys_ver=$(get_system_ruby_version)
-    choice=$(choose "Select global Ruby version:" \
-      "system (System Ruby $sys_ver)" \
-      "rbenv (Ruby $RUBY_VERSION_WANTED)") || choice="system (System Ruby $sys_ver)"
-    if [[ $choice == rbenv* ]]; then
-      echo "rbenv"
-    else
-      echo "system"
-    fi
-    return 0
-  fi
-
-  echo "system"
-  return 0
-}
-
 version_ge() {
   local -a v1 v2
   IFS=. read -r -a v1 <<< "${1%%[^0-9.]*}"
@@ -231,25 +191,140 @@ get_system_ruby_version() {
   fi
 }
 
-has_system_ruby_4() {
-  local ver
-  ver=$(get_system_ruby_version)
-  [[ -n $ver ]] && version_ge "$ver" "4.0.0"
+installed() {
+  grep -Fxq -- "$1" <<<"$INSTALLED"
 }
 
-install_ruby() {
-  if ! command -v rbenv >/dev/null 2>&1; then
+select_installs() {
+  local mode catalog version picked
+  local -a options=()
+  mode=$(choose "Ruby versions" "Latest stable MRI releases" "Browse all versions and implementations") || return "$RC_SKIPPED"
+  if [[ $mode == Browse* ]]; then
+    catalog=$(rbenv install --list-all) || return "$RC_FAILED"
+  else
+    catalog=$(rbenv install --list | awk '$1 ~ /^[0-9]+\.[0-9]+\.[0-9]+$/ {print $1}') || return "$RC_FAILED"
+  fi
+  local -A present=()
+  while read -r version; do
+    [[ -n $version ]] && present[$version]=1
+  done <<<"$INSTALLED"
+  while read -r version _; do
+    [[ $version =~ ^[[:alnum:]][[:alnum:].+_-]*$ ]] || continue
+    if [[ -n ${present[$version]:-} ]]; then
+      options+=("$version (installed)")
+    else
+      options+=("$version")
+    fi
+  done <<<"$catalog"
+  ((${#options[@]})) || { err "No Ruby versions found"; return "$RC_FAILED"; }
+  if [[ $mode == Browse* ]] && have_gum; then
+    picked=$(printf '%s\n' "${options[@]}" | gum filter --no-limit --placeholder "Find Ruby versions") || return "$RC_SKIPPED"
+  else
+    picked=$(choose_many_selected "Select Ruby versions to install" "" "${options[@]}") || return "$RC_SKIPPED"
+  fi
+  while read -r version _; do
+    [[ -n $version ]] && requested+=("$version")
+  done <<<"$picked"
+  return "$RC_OK"
+}
+
+install_selected() {
+  local version answer
+  local -a pending=("$@") failed
+  while ((${#pending[@]})); do
+    failed=()
+    for version in "${pending[@]}"; do
+      if installed "$version"; then
+        info "Ruby $version is already installed"
+      elif run_item "Ruby $version" rbenv install "$version"; then
+        DID_WORK=1
+        INSTALLED+=$'\n'"$version"
+      else
+        failed+=("$version")
+      fi
+    done
+    ((${#failed[@]})) || break
+    warn "Failed Ruby installations: ${failed[*]}"
+    if ((!menu)); then
+      FAILED=1
+      break
+    fi
+    answer=$(choose "Failed versions: ${failed[*]}" "Retry failed versions" "Skip failed versions") || return "$RC_FAILED"
+    [[ $answer == Retry* ]] || break
+    pending=("${failed[@]}")
+  done
+  return "$RC_OK"
+}
+
+configure_ruby() {
+  local target=${OPT_GLOBAL:-${SYNCOPATED_RUBY_GLOBAL:-${RUBY_GLOBAL:-}}}
+  local menu=0 action version current=system
+  local -a requested=() choices=()
+  INSTALLED=""
+  if command -v rbenv >/dev/null 2>&1; then
+    INSTALLED=$(rbenv versions --bare) || return "$RC_FAILED"
+    current=$(rbenv global) || return "$RC_FAILED"
+  elif [[ -z $SYSTEM_VERSION || -n ${SYNCOPATED_RUBY_VERSIONS:-} ]]; then
     err "rbenv is not available"
-    return 1
+    return "$RC_FAILED"
   fi
 
-  if rbenv versions --bare | grep -qx "$RUBY_VERSION_WANTED"; then
-    info "Ruby $RUBY_VERSION_WANTED is already installed"
-    return 0
+  if [[ -z $target && -z ${SYNCOPATED_RUBY_VERSIONS:-} && ${SYNCOPATED_BOOTSTRAP_ALL:-0} != 1 ]] &&
+      interactive && ! want_rbenv && command -v rbenv >/dev/null; then
+    menu=1
+    info "System Ruby: ${SYSTEM_VERSION:-unavailable}"
+    info "Installed: ${INSTALLED//$'\n'/ }"
+    info "Global: $current"
+    target=$current
+    action=$(choose "Ruby environment" "Keep current configuration" "Install additional Ruby versions" "Change global Ruby" "Configure both") || return "$RC_SKIPPED"
+    if [[ $action == Install* || $action == Configure* ]]; then
+      select_installs || return $?
+    fi
+  else
+    if [[ -z $target ]]; then
+      target=system
+      if want_rbenv || [[ -z $SYSTEM_VERSION ]] || ! version_ge "$SYSTEM_VERSION" 4.0.0; then
+        target=rbenv
+      fi
+    fi
+    [[ $target == rbenv ]] && target=$RUBY_VERSION_WANTED
+    IFS=, read -ra requested <<<"${SYNCOPATED_RUBY_VERSIONS:-}"
+    if [[ $target != system && ,${SYNCOPATED_RUBY_VERSIONS:-}, != *",$target,"* ]]; then
+      requested+=("$target")
+    fi
   fi
 
-  run_item "Ruby $RUBY_VERSION_WANTED" rbenv install "$RUBY_VERSION_WANTED" || return 1
-  DID_WORK=1
+  for version in "${requested[@]}"; do
+    [[ $version =~ ^[[:alnum:]][[:alnum:].+_-]*$ && $version != system ]] ||
+      { err "Invalid Ruby version: $version"; return "$RC_FAILED"; }
+  done
+  if ((${#requested[@]})); then
+    command -v rbenv >/dev/null || { err "rbenv is not available"; return "$RC_FAILED"; }
+    install_selected "${requested[@]}" || return "$RC_FAILED"
+  fi
+  if [[ ${action:-} == Change* || ${action:-} == Configure* ]]; then
+    [[ -n $SYSTEM_VERSION ]] && choices+=(system)
+    while read -r version; do
+      [[ -n $version ]] && choices+=("$version")
+    done <<<"$INSTALLED"
+    ((${#choices[@]})) || { err "No Ruby available"; return "$RC_FAILED"; }
+    target=$(choose "Select global Ruby" "${choices[@]}") || return "$RC_SKIPPED"
+  fi
+  if [[ $target == system ]]; then
+    [[ -n $SYSTEM_VERSION ]] || { err "System Ruby is unavailable"; return "$RC_FAILED"; }
+    set_global system || return "$RC_FAILED"
+    info "Using system Ruby $SYSTEM_VERSION"
+    install_gems_system || return "$RC_FAILED"
+  else
+    if [[ ! $target =~ ^[[:alnum:]][[:alnum:].+_-]*$ ]] || ! installed "$target"; then
+      err "Global Ruby $target is unavailable"
+      return "$RC_FAILED"
+    fi
+    RUBY_VERSION_WANTED=$target
+    set_global "$target" || return "$RC_FAILED"
+    write_gemrc || return "$RC_FAILED"
+    install_gems_rbenv || return "$RC_FAILED"
+  fi
 }
 
 set_global() {
@@ -332,11 +407,11 @@ install_gems_system() {
   mapfile -t wanted < <(sed -e 's/#.*//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' "$PACKAGES_FILE" | grep -v '^$')
 
   for gem in "${wanted[@]}"; do
-    if gem list -i -e "$gem" >/dev/null 2>&1; then
+    if RBENV_VERSION=system gem list -i -e "$gem" >/dev/null 2>&1; then
       continue
     fi
     attempted=$((attempted + 1))
-    if run_item "$(item_label "$gem")" gem install --user-install --bindir "$HOME/.local/bin" --no-document "$gem"; then
+    if run_item "$(item_label "$gem")" env RBENV_VERSION=system gem install --user-install --bindir "$HOME/.local/bin" --no-document "$gem"; then
       DID_WORK=1
     else
       FAILED=1
@@ -352,24 +427,9 @@ main() {
   setup_tmpdir || return "$RC_FAILED"
   ensure_system_deps || return "$RC_FAILED"
 
-  local global_mode
-  global_mode=$(resolve_global_mode)
-
-  if [[ $global_mode == "rbenv" ]]; then
-    PATH=$RBENV_ROOT/shims:$PATH
-    install_ruby || return "$RC_FAILED"
-    set_global "$RUBY_VERSION_WANTED" || return "$RC_FAILED"
-    write_gemrc || return "$RC_FAILED"
-    install_gems_rbenv || return "$RC_FAILED"
-  else
-    if command -v rbenv >/dev/null 2>&1; then
-      set_global "system" || return "$RC_FAILED"
-    fi
-    local sys_ver
-    sys_ver=$(get_system_ruby_version)
-    info "Using system Ruby $sys_ver"
-    install_gems_system || return "$RC_FAILED"
-  fi
+  # Ignore inherited shell and project Ruby overrides when probing system tools.
+  SYSTEM_VERSION=$(RBENV_VERSION=system get_system_ruby_version)
+  configure_ruby || return $?
 
   ((FAILED)) && return "$RC_FAILED"
   ((DID_WORK)) && return "$RC_OK"
