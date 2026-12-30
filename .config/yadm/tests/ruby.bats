@@ -313,12 +313,10 @@ exit 0'
   [[ $output == *"Using system Ruby 4.0.7"* ]]
 }
 
-@test "ruby system package list holds exactly the 12 system packages" {
-  [ "$(grep -Ec '^[^#[:space:]]' "$YADM_SRC/files/ruby-system-packages.txt")" -eq 12 ]
+@test "ruby system package list holds exactly the 6 system packages" {
+  [ "$(grep -Ec '^[^#[:space:]]' "$YADM_SRC/files/ruby-system-packages.txt")" -eq 6 ]
   for p in openssl-devel ruby-devel ruby-build-all ruby-build-rbenv \
-           libtree-sitter-bash-devel libtree-sitter-devel libtree-sitter-javascript-devel \
-           libtree-sitter-json-devel libtree-sitter-python-devel libtree-sitter-ruby-devel \
-           libtree-sitter-toml-devel libtree-sitter-yaml-devel; do
+           libtree-sitter libtree-sitter-devel; do
     grep -qx "$p" "$YADM_SRC/files/ruby-system-packages.txt"
   done
 }
@@ -334,7 +332,7 @@ exit 0'
 
   run_ruby
   [ "$status" -eq 0 ]
-  grep -q 'sudo dnf install -y openssl-devel ruby-devel ruby-build-all ruby-build-rbenv libtree-sitter-bash-devel libtree-sitter-devel libtree-sitter-javascript-devel libtree-sitter-json-devel libtree-sitter-python-devel libtree-sitter-ruby-devel libtree-sitter-toml-devel libtree-sitter-yaml-devel' "$T/calls"
+  grep -q 'sudo dnf install -y openssl-devel ruby-devel ruby-build-all ruby-build-rbenv libtree-sitter libtree-sitter-devel' "$T/calls"
   [[ $output == *"✓ Ruby system dependencies"* ]]
 }
 
@@ -362,7 +360,7 @@ exit 0'
 
   run_ruby
   [ "$status" -eq 0 ]
-  grep -q 'sudo dnf install -y ruby-build-all ruby-build-rbenv libtree-sitter-bash-devel libtree-sitter-devel libtree-sitter-javascript-devel libtree-sitter-json-devel libtree-sitter-python-devel libtree-sitter-ruby-devel libtree-sitter-toml-devel libtree-sitter-yaml-devel' "$T/calls"
+  grep -q 'sudo dnf install -y ruby-build-all ruby-build-rbenv libtree-sitter libtree-sitter-devel' "$T/calls"
   ! grep -q 'dnf install.*openssl-devel' "$T/calls"
   ! grep -E '^sudo dnf install.*(^|[[:space:]])ruby-devel([[:space:]]|$)' "$T/calls"
 }
