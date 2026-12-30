@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # bootstrap: needs-sudo
 # =============================================================================
-# 02-ansible.sh: converge the entire workstation via git clone + ansible-playbook
+# 10-ansible.sh: converge the entire workstation via git clone + ansible-playbook
 # The playbook repo is cloned into the cache checkout (existing checkouts are
 # updated with git pull --ff-only by the runner), then executed locally with
 # ansible-playbook -c local and privilege elevation via --ask-become-pass

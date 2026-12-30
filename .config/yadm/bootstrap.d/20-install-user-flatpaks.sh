@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 80-install-user-flatpaks.sh: Install user-space Flatpaks using flathub remote.
+# 20-install-user-flatpaks.sh: Install user-space Flatpaks using flathub remote.
 #
 # Exits 0 when something was done, 2 when everything was already in place,
 # 1 on any failure. App failures do not stop the remaining apps.

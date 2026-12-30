@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 85-vs_code_extension_installer.sh [options] [manifest] uses the default list in files/ when omitted.
+# 30-vs_vode_extension_installer.sh [options] [manifest] uses the default list in files/ when omitted.
 
 set -uo pipefail
 

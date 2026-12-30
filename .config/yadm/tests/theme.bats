@@ -97,7 +97,7 @@ teardown() { cleanup_env; }
 }
 
 @test "step_label turns step names into readable labels" {
-  run bash -c 'source "$1"; step_label 20-ruby.sh; step_label preflight; step_label bootstrap.d/80-install-user-flatpaks.sh; step_label ruby; step_label 02-ansible.sh; step_label 10-zsh.sh; step_label ansible' _ "$YADM_SRC/scripts/syncopated-theme.sh"
+  run bash -c 'source "$1"; step_label 05-ruby.sh; step_label preflight; step_label bootstrap.d/20-install-user-flatpaks.sh; step_label ruby; step_label 10-ansible.sh; step_label 02-zsh.sh; step_label ansible' _ "$YADM_SRC/scripts/syncopated-theme.sh"
   [ "$status" -eq 0 ]
   [ "${lines[0]}" = "Ruby" ]
   [ "${lines[1]}" = "Preflight" ]

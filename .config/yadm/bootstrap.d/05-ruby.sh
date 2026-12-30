@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # bootstrap: needs-sudo
-# 20-ruby.sh: configure Ruby environment and install default gems.
+# 05-ruby.sh: configure Ruby environment and install default gems.
 #
 # Allows choosing between system Ruby and rbenv-installed Ruby for global.
 # Defaults to system Ruby when Ruby >= 4.0.0 is available, setting rbenv global

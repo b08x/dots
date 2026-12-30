@@ -3,8 +3,8 @@
 # YADM Master Bootstrap Orchestrator (Syncopated user configuration)
 #
 # Runs the preflight, shell, decrypt and alternates steps, then every
-# executable script in bootstrap.d/ in name order: 02-ansible first,
-# 90-obsidian-flatpak-setup last. A bootstrap.d script returns 0 (ok),
+# executable script in bootstrap.d/ in filename order.
+# A bootstrap.d script returns 0 (ok),
 # 1 (failed) or 2 (skipped). A failed step offers retry / skip / abort when
 # stdin and stdout are terminals; otherwise it is recorded and bootstrap goes on.
 #
@@ -175,9 +175,16 @@ ensure_system_packages() {
   
   command -v "$DNF" >/dev/null 2>&1 || return 0
 
-  local all_pkgs=()
+  local all_pkgs=() filters=()
+  if [[ $SYNCOPATED_DISTRO == almalinux && $(os_field VERSION_ID) =~ ^10(\.|$) ]]; then
+    if [[ ! -r $YADM_CONFIG_DIR/files/bootstrap-system-packages-almalinux10.sed ]]; then
+      err "Cannot read AlmaLinux 10 package overrides"
+      return "$RC_FAILED"
+    fi
+    filters=(-f "$YADM_CONFIG_DIR/files/bootstrap-system-packages-almalinux10.sed")
+  fi
   if [[ -r $SYSTEM_PACKAGES_FILE ]]; then
-    mapfile -t all_pkgs < <(sed -e 's/#.*//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' "$SYSTEM_PACKAGES_FILE" | grep -v '^$')
+    mapfile -t all_pkgs < <(sed -e 's/#.*//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' "${filters[@]}" "$SYSTEM_PACKAGES_FILE" | grep -v '^$')
   else
     err "Cannot read $SYSTEM_PACKAGES_FILE"
     return "$RC_FAILED"
@@ -360,7 +367,7 @@ step_alternates() {
 
 # --- runner ------------------------------------------------------------------
 
-# step_title SCRIPT : bootstrap.d/10-zsh.sh -> zsh
+# step_title SCRIPT : bootstrap.d/02-zsh.sh -> zsh
 step_title() {
   local name
   name=$(basename "$1" .sh)
@@ -381,7 +388,7 @@ discover_scripts() {
   }
   while IFS= read -r script; do
     # Privilege policy changes require an explicit --only sudoers.
-    if [[ $script == */03-sudoers.sh && " ${OPT_ONLY[*]} " != *" sudoers "* ]]; then
+    if [[ $script == */[0-9][0-9]-sudoers.sh && " ${OPT_ONLY[*]} " != *" sudoers "* ]]; then
       continue
     fi
     if [[ -x $script ]]; then
@@ -472,7 +479,13 @@ run_step() {
 
 # validate_only : exit 2 when --only names a step that does not exist.
 validate_only() {
-  local name bad=()
+  local name index bad=()
+  # Keep the previous VS Code selector working after the filename change.
+  for index in "${!OPT_ONLY[@]}"; do
+    if [[ ${OPT_ONLY[index]} == vs_code_extension_installer ]]; then
+      OPT_ONLY[index]=vs_vode_extension_installer
+    fi
+  done
   for name in "${OPT_ONLY[@]}"; do
     [[ -n ${STEP_CMD[$name]:-} ]] || bad+=("$name")
   done

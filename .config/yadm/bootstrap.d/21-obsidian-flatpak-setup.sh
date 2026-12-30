@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 90-obsidian-flatpak-setup.sh - Bootstrap an Obsidian vault with standard plugins
+# 21-obsidian-flatpak-setup.sh - Bootstrap an Obsidian vault with standard plugins
 # Uses `obsidian` CLI to install and enable plugins, and `gum` for pretty UI.
 #
 # Optional, last bootstrap step: asks before doing anything and exits 2
@@ -148,7 +148,7 @@ prompt_vault_location() {
     fi
 }
 
-# Handle Flatpak launch logic (Obsidian is installed by 80-install-user-flatpaks.sh)
+# Handle Flatpak launch logic (Obsidian is installed by 20-install-user-flatpaks.sh)
 setup_flatpak() {
     gum log --level info "Flatpak mode enabled. Checking Obsidian installation..."
     
@@ -158,7 +158,7 @@ setup_flatpak() {
     fi
     
     if ! flatpak list --app --columns=application | grep -qx md.obsidian.Obsidian; then
-        gum log --level warn "Obsidian Flatpak is not installed. Run 80-install-user-flatpaks.sh to install it."
+        gum log --level warn "Obsidian Flatpak is not installed. Run 20-install-user-flatpaks.sh to install it."
     fi
     
     # Check if Obsidian is running, if not launch it

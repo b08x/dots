@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # bootstrap: needs-sudo
-# 40-cargo_crate_installer.sh [options] [manifest] uses the default list in files/ when omitted.
+# 03-cargo_crate_installer.sh [options] [manifest] uses the default list in files/ when omitted.
 
 set -uo pipefail
 

@@ -4,7 +4,7 @@ load helpers
 
 setup() {
   make_env
-  cp "$YADM_SRC/bootstrap.d/20-ruby.sh" "$T/yadm/bootstrap.d/"
+  cp "$YADM_SRC/bootstrap.d/05-ruby.sh" "$T/yadm/bootstrap.d/"
   mkdir -p "$T/yadm/files"
   cp "$YADM_SRC/files/default-gems.txt" "$T/yadm/files/"
   cp "$YADM_SRC/files/ruby-system-packages.txt" "$T/yadm/files/"
@@ -56,7 +56,7 @@ fi'
 
 teardown() { cleanup_env; }
 
-run_ruby() { run bash "$T/yadm/bootstrap.d/20-ruby.sh" </dev/null; }
+run_ruby() { run bash "$T/yadm/bootstrap.d/05-ruby.sh" </dev/null; }
 
 @test "package list holds exactly the 4 gems" {
   [ "$(grep -Ec '^[^#[:space:]]' "$YADM_SRC/files/default-gems.txt")" -eq 4 ]
@@ -234,7 +234,7 @@ run_ruby() { run bash "$T/yadm/bootstrap.d/20-ruby.sh" </dev/null; }
 @test "--rbenv option opts into rbenv compilation even when system Ruby >= 4.0.0 is present" {
   stub ruby 'echo "ruby 4.0.7 (2026-09-15) [x86_64-linux]"'
   : >"$T/versions"
-  run bash "$T/yadm/bootstrap.d/20-ruby.sh" --rbenv </dev/null
+  run bash "$T/yadm/bootstrap.d/05-ruby.sh" --rbenv </dev/null
   [ "$status" -eq 0 ]
   grep -q '^rbenv install 4.0.4' "$T/calls"
 }
@@ -256,7 +256,7 @@ if [ "$1" = "choose" ]; then
 fi
 exit 0'
   export SYNCOPATED_FORCE_INTERACTIVE=1
-  run bash "$T/yadm/bootstrap.d/20-ruby.sh" </dev/null
+  run bash "$T/yadm/bootstrap.d/05-ruby.sh" </dev/null
   [ "$status" -eq 2 ]
   grep -q "gum choose --header Select global Ruby version: system (System Ruby 4.0.7) rbenv (Ruby 4.0.4)" "$T/calls"
   [[ $output == *"Using system Ruby 4.0.7"* ]]
@@ -278,7 +278,7 @@ elif [ "$1" = "spin" ]; then
 fi
 exit 0'
   export SYNCOPATED_FORCE_INTERACTIVE=1
-  run bash "$T/yadm/bootstrap.d/20-ruby.sh" </dev/null
+  run bash "$T/yadm/bootstrap.d/05-ruby.sh" </dev/null
   [ "$status" -eq 0 ]
   grep -q "gum choose --header Select global Ruby version: system (System Ruby 4.0.7) rbenv (Ruby 4.0.4)" "$T/calls"
   grep -q '^rbenv install 4.0.4' "$T/calls"
@@ -288,7 +288,7 @@ exit 0'
 @test "--global=system sets global to system Ruby" {
   stub ruby 'echo "ruby 4.0.7 (2026-09-15) [x86_64-linux]"'
   echo "4.0.4" >"$T/global"
-  run bash "$T/yadm/bootstrap.d/20-ruby.sh" --global=system </dev/null
+  run bash "$T/yadm/bootstrap.d/05-ruby.sh" --global=system </dev/null
   [ "$status" -eq 0 ]
   grep -q '^rbenv global system' "$T/calls"
   [[ $output == *"Using system Ruby 4.0.7"* ]]
@@ -298,7 +298,7 @@ exit 0'
   stub ruby 'echo "ruby 4.0.7 (2026-09-15) [x86_64-linux]"'
   echo "system" >"$T/global"
   : >"$T/versions"
-  run bash "$T/yadm/bootstrap.d/20-ruby.sh" --global=rbenv </dev/null
+  run bash "$T/yadm/bootstrap.d/05-ruby.sh" --global=rbenv </dev/null
   [ "$status" -eq 0 ]
   grep -q '^rbenv install 4.0.4' "$T/calls"
   grep -q '^rbenv global 4.0.4' "$T/calls"
@@ -324,7 +324,7 @@ exit 0'
 }
 
 @test "header declares needs-sudo for orchestrator pre-authentication" {
-  grep -q '^# bootstrap: needs-sudo' "$T/yadm/bootstrap.d/20-ruby.sh"
+  grep -q '^# bootstrap: needs-sudo' "$T/yadm/bootstrap.d/05-ruby.sh"
 }
 
 @test "installs missing system dependencies via dnf when missing" {
@@ -382,7 +382,7 @@ exit 0'
   stub dnf 'echo "dnf $*" >>"$T/calls"; exit 0'
   stub rpm 'echo "rpm $*" >>"$T/calls"; exit 1'
 
-  run bash "$T/yadm/bootstrap.d/20-ruby.sh" --skip-deps </dev/null
+  run bash "$T/yadm/bootstrap.d/05-ruby.sh" --skip-deps </dev/null
   [ "$status" -eq 2 ]
   ! grep -q 'dnf install' "$T/calls"
   ! grep -q 'rpm -q' "$T/calls"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 30-uv_tool_installer.sh [options] [manifest] uses the default list in files/ when omitted.
+# 04-uv_tool_installer.sh [options] [manifest] uses the default list in files/ when omitted.
 
 set -uo pipefail
 

@@ -5,7 +5,7 @@ load helpers
 setup() {
   make_env
   cp "$YADM_SRC/scripts/ansible-runner.sh" "$T/yadm/scripts/"
-  cp "$YADM_SRC/bootstrap.d/02-ansible.sh" "$T/yadm/bootstrap.d/"
+  cp "$YADM_SRC/bootstrap.d/10-ansible.sh" "$T/yadm/bootstrap.d/"
 
   stub gum 'echo "gum $*" >>"$T/calls"
 if [[ "$1" == "choose" ]]; then
@@ -50,7 +50,7 @@ exit "${GIT_RC:-0}"'
 
 teardown() { cleanup_env; }
 
-run_pull() { run bash "$T/yadm/bootstrap.d/02-ansible.sh" </dev/null; }
+run_pull() { run bash "$T/yadm/bootstrap.d/10-ansible.sh" </dev/null; }
 
 # default cache checkout inside the make_env sandbox
 co() { printf '%s/syncopated/ansible' "${XDG_CACHE_HOME:-$HOME/.cache}"; }
@@ -287,9 +287,9 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   grep -Fq -- "--tags common,tools playbooks/workstation.yml" "$T/calls"
 }
 
-# --- 02-ansible consolidated step tests ---
+# --- 10-ansible consolidated step tests ---
 
-@test "02-ansible clones once and runs the full workstation convergence as a single -K playbook without tags" {
+@test "10-ansible clones once and runs the full workstation convergence as a single -K playbook without tags" {
   export SYNCOPATED_GPU_DETECTED=1 SYNCOPATED_KVM_DETECTED=1 SYNCOPATED_DESKTOP=gnome
   run_pull
   [ "$status" -eq 0 ]
@@ -302,7 +302,7 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   grep -Fq "ansible-playbook -c local -i $(host), --ask-become-pass --extra-vars desktop_environment=gnome playbooks/workstation.yml" "$T/calls"
 }
 
-@test "02-ansible runs full playbook without tag selection regardless of hardware flags" {
+@test "10-ansible runs full playbook without tag selection regardless of hardware flags" {
   export SYNCOPATED_GPU_DETECTED=0 SYNCOPATED_KVM_DETECTED=0 SYNCOPATED_DESKTOP=gnome
   run_pull
   [ "$status" -eq 0 ]
@@ -310,7 +310,7 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   ! grep -q -- "--tags" "$T/calls"
 }
 
-@test "02-ansible omits extra vars on a headless host" {
+@test "10-ansible omits extra vars on a headless host" {
   export SYNCOPATED_GPU_DETECTED=1 SYNCOPATED_KVM_DETECTED=1 SYNCOPATED_DESKTOP=shell
   run_pull
   [ "$status" -eq 0 ]
@@ -320,14 +320,14 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   [[ $output == *"headless"* ]]
 }
 
-@test "02-ansible respects SYNCOPATED_ANSIBLE_TAGS override" {
+@test "10-ansible respects SYNCOPATED_ANSIBLE_TAGS override" {
   export SYNCOPATED_ANSIBLE_TAGS="common,networking"
   run_pull
   [ "$status" -eq 0 ]
   grep -Fq -- "--tags common,networking playbooks/workstation.yml" "$T/calls"
 }
 
-@test "02-ansible passes desktop_environment from SYNCOPATED_DESKTOP_UI_ENVIRONMENT" {
+@test "10-ansible passes desktop_environment from SYNCOPATED_DESKTOP_UI_ENVIRONMENT" {
   export SYNCOPATED_GPU_DETECTED=1 SYNCOPATED_KVM_DETECTED=1 SYNCOPATED_DESKTOP=gnome
   export SYNCOPATED_DESKTOP_UI_ENVIRONMENT=cosmic
   run_pull
@@ -337,7 +337,7 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   ! grep -q -- "--tags" "$T/calls"
 }
 
-@test "02-ansible prompts for desktop environment but not tags when interactive" {
+@test "10-ansible prompts for desktop environment but not tags when interactive" {
   export SYNCOPATED_FORCE_INTERACTIVE=1 SYNCOPATED_GPU_DETECTED=1 SYNCOPATED_KVM_DETECTED=1 SYNCOPATED_DESKTOP=gnome
   run_pull
   [ "$status" -eq 0 ]
@@ -347,7 +347,7 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   grep -q -- "--ask-become-pass" "$T/calls"
 }
 
-@test "02-ansible respects SYNCOPATED_ANSIBLE_ASK_BECOME_PASS=no override" {
+@test "10-ansible respects SYNCOPATED_ANSIBLE_ASK_BECOME_PASS=no override" {
   export SYNCOPATED_ANSIBLE_ASK_BECOME_PASS=no
   export SYNCOPATED_GPU_DETECTED=1 SYNCOPATED_KVM_DETECTED=1 SYNCOPATED_DESKTOP=gnome
   run_pull
@@ -357,14 +357,14 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   grep -q "playbooks/workstation.yml" "$T/calls"
 }
 
-@test "02-ansible fails when the playbook exits non-zero" {
+@test "10-ansible fails when the playbook exits non-zero" {
   export ANSIBLE_PLAYBOOK_RC=1 SYNCOPATED_GPU_DETECTED=1 SYNCOPATED_KVM_DETECTED=1 SYNCOPATED_DESKTOP=gnome
   run_pull
   [ "$status" -eq 1 ]
   [[ $output == *"ansible-playbook failed for ansible"* ]]
 }
 
-@test "02-ansible defaults to kitty terminal with session logging when display is present" {
+@test "10-ansible defaults to kitty terminal with session logging when display is present" {
   stub kitty 'echo "kitty $*" >>"$T/calls"; shift 2; "$@"'
   WAYLAND_DISPLAY="wayland-0" SYNCOPATED_GPU_DETECTED=1 SYNCOPATED_KVM_DETECTED=1 SYNCOPATED_DESKTOP=gnome run_pull
   [ "$status" -eq 0 ]
@@ -374,7 +374,7 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   grep -q "ansible-playbook finished" "$HOME/.cache/syncopated/ansible-ansible-session.log"
 }
 
-@test "02-ansible respects SYNCOPATED_TERMINAL override" {
+@test "10-ansible respects SYNCOPATED_TERMINAL override" {
   stub foot 'echo "foot $*" >>"$T/calls"; shift 2; "$@"'
   stub kitty 'echo "kitty $*" >>"$T/calls"; shift 2; "$@"'
   SYNCOPATED_TERMINAL=foot WAYLAND_DISPLAY="wayland-0" SYNCOPATED_GPU_DETECTED=1 SYNCOPATED_KVM_DETECTED=1 SYNCOPATED_DESKTOP=gnome run_pull
@@ -385,7 +385,7 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
 
 # --- firstboot marker: conditional convergence (parity hinge) ---
 
-@test "02-ansible checks the firstboot marker before desktop and tag computation, with no sudo" {
+@test "10-ansible checks the firstboot marker before desktop and tag computation, with no sudo" {
   # With the marker present, an INTERACTIVE run must skip before any gum
   # prompt (desktop/tag menus) fires and before any git/ansible-playbook
   # call, so the calls log holds no gum line and no sudo line at all.
@@ -401,7 +401,7 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   ! grep -q "^git " "$T/calls"
 }
 
-@test "02-ansible skips with RC_SKIPPED when the firstboot marker exists" {
+@test "10-ansible skips with RC_SKIPPED when the firstboot marker exists" {
   touch "$SYNCOPATED_ANSIBLE_FIRSTBOOT_MARKER"
   export SYNCOPATED_GPU_DETECTED=1 SYNCOPATED_KVM_DETECTED=1 SYNCOPATED_DESKTOP=gnome
   run_pull
@@ -411,7 +411,7 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   ! grep -q "^ansible-playbook " "$T/calls"
 }
 
-@test "02-ansible honors the deprecated SYNCOPATED_ANSIBLE_PULL_FIRSTBOOT_MARKER alias" {
+@test "10-ansible honors the deprecated SYNCOPATED_ANSIBLE_PULL_FIRSTBOOT_MARKER alias" {
   unset SYNCOPATED_ANSIBLE_FIRSTBOOT_MARKER
   export SYNCOPATED_ANSIBLE_PULL_FIRSTBOOT_MARKER="$T/legacy-firstboot-marker"
   touch "$T/legacy-firstboot-marker"
@@ -422,7 +422,7 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   ! grep -q "^ansible-playbook " "$T/calls"
 }
 
-@test "02-ansible runs the playbook when the firstboot marker is absent" {
+@test "10-ansible runs the playbook when the firstboot marker is absent" {
   export SYNCOPATED_GPU_DETECTED=1 SYNCOPATED_KVM_DETECTED=1 SYNCOPATED_DESKTOP=gnome
   run_pull
   [ "$status" -eq 0 ]
@@ -453,7 +453,7 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   [[ $output != *"already completed; skipping"* ]]
 }
 
-@test "02-ansible honors a custom SYNCOPATED_ANSIBLE_FIRSTBOOT_MARKER path" {
+@test "10-ansible honors a custom SYNCOPATED_ANSIBLE_FIRSTBOOT_MARKER path" {
   export SYNCOPATED_ANSIBLE_FIRSTBOOT_MARKER="$T/other-firstboot-marker"
   touch "$T/other-firstboot-marker"
   export SYNCOPATED_GPU_DETECTED=1 SYNCOPATED_KVM_DETECTED=1 SYNCOPATED_DESKTOP=gnome
@@ -463,7 +463,7 @@ host() { printf '%s' "${HOSTNAME:-$(hostname 2>/dev/null || uname -n)}"; }
   ! grep -q "^ansible-playbook " "$T/calls"
 }
 
-@test "02-ansible never writes the firstboot marker itself" {
+@test "10-ansible never writes the firstboot marker itself" {
   export SYNCOPATED_GPU_DETECTED=1 SYNCOPATED_KVM_DETECTED=1 SYNCOPATED_DESKTOP=gnome
   run_pull
   [ "$status" -eq 0 ]
