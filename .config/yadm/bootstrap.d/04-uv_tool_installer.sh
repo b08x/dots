@@ -66,6 +66,12 @@ ensure_uv_python() {
         return 0
     fi
 
+    # AlmaLinux 10 may ship a patch release absent from the installed uv catalog.
+    if [[ $(detect_distro) == almalinux && $(os_field VERSION_ID) =~ ^10(\.|$) &&
+          $version =~ ^([0-9]+\.[0-9]+)\.[0-9]+$ ]]; then
+        version=${BASH_REMATCH[1]}
+    fi
+
     if uv python find --managed-python "$version" >/dev/null 2>&1; then
         log_info "Python $version is already installed via uv."
         return 0

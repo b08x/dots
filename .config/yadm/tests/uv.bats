@@ -54,3 +54,23 @@ teardown() { cleanup_env; }
   grep -Fxq 'uv python install 3.13.2' "$T/calls"
   [[ $output == *"Failed to install Python via uv."* ]]
 }
+
+@test "AlmaLinux 10 uses the Python minor release when uv lacks the system patch" {
+  export SYNCOPATED_OS_RELEASE="$T/os-release" SYNCOPATED_DISTRO=almalinux
+  printf 'ID=almalinux\nVERSION_ID="10.1"\n' >"$SYNCOPATED_OS_RELEASE"
+  stub fake-python3 'echo "Python 3.12.16"'
+  export SYNCOPATED_SYSTEM_PYTHON="$T/bin/fake-python3"
+  echo ruff >"$T/tools.txt"
+  stub uv '
+    echo "uv $*" >>"$T/calls"
+    case "$*" in
+      "python find "*) exit 1 ;;
+      "python install 3.12"|"tool install ruff") exit 0 ;;
+      *) echo "No download found for request: $*" >&2; exit 1 ;;
+    esac'
+  run bash "$T/yadm/bootstrap.d/04-uv_tool_installer.sh" "$T/tools.txt"
+  [ "$status" -eq 0 ]
+  grep -Fxq 'uv python find --managed-python 3.12' "$T/calls"
+  grep -Fxq 'uv python install 3.12' "$T/calls"
+  grep -Fxq 'uv tool install ruff' "$T/calls"
+}
