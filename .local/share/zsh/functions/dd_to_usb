@@ -1,9 +1,6 @@
 dd_to_usb() {
+  local ISO=$1
+  local USB=$2
 
-ISO=$1
-USB=$2
-
-sudo dd if=$ISO of=$USB bs=512K oflag=direct status=progress && sync
-
-
+  sudo dd if="$ISO" of="$USB" bs=512K oflag=direct status=progress && /usr/bin/sync
 }
